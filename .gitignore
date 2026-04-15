@@ -1,3 +1,7 @@
 /node_modules
 testClick.js
 .env
+/tests
+settings.json
+.vscode
+/ui/node_modules
