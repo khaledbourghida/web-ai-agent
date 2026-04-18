@@ -36,6 +36,11 @@ const DEFAULT_SETTINGS = {
   ollama: {
     host: process.env.OLLAMA_HOST || 'http://localhost:11434',
   },
+  // Global memory limits inside CodeAnalyst (empty = Infinity)
+  limits: {
+    maxFileBytes: '',
+    maxTotalChars: '',
+  },
   // Per-agent model overrides (empty = use global api settings)
   agents: Object.fromEntries(AGENT_NAMES.map(name => [name, { ...DEFAULT_AGENT_CONFIG }])),
 };
@@ -53,6 +58,7 @@ export async function loadSettings() {
     _settings = {
       api: { ...DEFAULT_SETTINGS.api, ...saved.api },
       ollama: { ...DEFAULT_SETTINGS.ollama, ...saved.ollama },
+      limits: { ...DEFAULT_SETTINGS.limits, ...saved.limits },
       agents: {},
     };
     // Merge per-agent configs
@@ -85,6 +91,10 @@ export async function saveSettings(settings) {
     },
     ollama: {
       host: (settings.ollama?.host || DEFAULT_SETTINGS.ollama.host).trim(),
+    },
+    limits: {
+      maxFileBytes: (settings.limits?.maxFileBytes || '').toString().trim(),
+      maxTotalChars: (settings.limits?.maxTotalChars || '').toString().trim(),
     },
     agents: {},
   };

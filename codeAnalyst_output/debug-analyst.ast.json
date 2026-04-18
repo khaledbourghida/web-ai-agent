@@ -1,0 +1,1292 @@
+{
+  "astResults": [
+    {
+      "file": "src\\pages\\Suppliers.tsx",
+      "componentName": "Suppliers",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Label",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Value",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "input field",
+          "selector": null,
+          "type": "file"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "0.00",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Settings.tsx",
+      "componentName": "Settings",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [
+        {
+          "label": "DA (Dinar)",
+          "selector": "text=DA (Dinar)"
+        },
+        {
+          "label": "€",
+          "selector": "text=€"
+        },
+        {
+          "label": "$",
+          "selector": "text=$"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Selling.tsx",
+      "componentName": "Selling",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "text"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Products.tsx",
+      "componentName": "Products",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": "#productName",
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": "#sku",
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": "#buyingPrice",
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": "#sellingPrice",
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": "#quantity",
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\ProductMovements.tsx",
+      "componentName": "ProductMovements",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\PrintApi.tsx",
+      "componentName": "PrintApi",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\NotFound.tsx",
+      "componentName": "NotFound",
+      "fields": [],
+      "actions": [
+        {
+          "label": "/",
+          "selector": "a[href=\"/\"]"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Invoice.tsx",
+      "componentName": "Invoice",
+      "fields": [
+        {
+          "label": "select field",
+          "selector": null,
+          "type": "select"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\History.tsx",
+      "componentName": "History",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "input field",
+          "selector": "#rts",
+          "type": "checkbox"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "input field",
+          "selector": "#prts",
+          "type": "checkbox"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "input field",
+          "selector": "#updateStock",
+          "type": "checkbox"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Modifier",
+          "selector": "text=Modifier"
+        },
+        {
+          "label": "Retourner",
+          "selector": "text=Retourner"
+        },
+        {
+          "label": "Changer",
+          "selector": "text=Changer"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Dashboard.tsx",
+      "componentName": "Dashboard",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Clients.tsx",
+      "componentName": "Clients",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "input field",
+          "selector": null,
+          "type": "file"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "0.00",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\Buying.tsx",
+      "componentName": "Buying",
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "text"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Key (e.g. Address)",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Value",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Label",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Value",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        },
+        {
+          "label": "Select field",
+          "selector": null,
+          "type": "select"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "date"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        },
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "number"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\BonDeCommandePage.tsx",
+      "componentName": "BonDeCommandePage",
+      "fields": [
+        {
+          "label": "select field",
+          "selector": null,
+          "type": "select"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Retour",
+          "selector": "text=Retour"
+        },
+        {
+          "label": "Télécharger PDF",
+          "selector": "text=Télécharger PDF"
+        },
+        {
+          "label": "Imprimer",
+          "selector": "text=Imprimer"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "file": "src\\pages\\BonDeCommande.tsx",
+      "componentName": "BonDeCommande",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\NavLink.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\use-toast.ts",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\tooltip.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\toggle.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\toggle-group.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\toaster.tsx",
+      "componentName": "Toaster",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\toast.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\textarea.tsx",
+      "componentName": null,
+      "fields": [
+        {
+          "label": "textarea field",
+          "selector": null,
+          "type": "textarea"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\tabs.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\table.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\switch.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\sonner.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\slider.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\skeleton.tsx",
+      "componentName": "Skeleton",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\sidebar.tsx",
+      "componentName": null,
+      "fields": [
+        {
+          "label": "Input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Toggle Sidebar",
+          "selector": "[aria-label=\"Toggle Sidebar\"]"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\sheet.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\separator.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\select.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\scroll-area.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\resizable.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\radio-group.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\progress.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\popover.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\pagination.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\navigation-menu.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\menubar.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\label.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\input.tsx",
+      "componentName": null,
+      "fields": [
+        {
+          "label": "input field",
+          "selector": null,
+          "type": "input"
+        }
+      ],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\input-otp.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\hover-card.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\form.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\dropdown-menu.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\drawer.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\dialog.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\context-menu.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\command.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\collapsible.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\checkbox.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\chart.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\carousel.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\card.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\calendar.tsx",
+      "componentName": "Calendar",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\button.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\breadcrumb.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\badge.tsx",
+      "componentName": "Badge",
+      "fields": [],
+      "actions": [],
+      "routes": []
+    },
+    {
+      "file": "src\\components\\ui\\avatar.tsx",
+      "componentName": null,
+      "fields": [],
+      "actions": [],
+      "routes": []
+    }
+  ],
+  "astRoutes": []
+}

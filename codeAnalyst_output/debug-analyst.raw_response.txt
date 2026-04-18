@@ -1,0 +1,499 @@
+{
+  "framework": "react",
+  "language": "typescript",
+  "routes": [
+    {
+      "path": "/",
+      "component": "Dashboard",
+      "file": "src/pages/Dashboard.tsx"
+    },
+    {
+      "path": "/buying",
+      "component": "Buying",
+      "file": "src/pages/Buying.tsx"
+    },
+    {
+      "path": "/selling",
+      "component": "Selling",
+      "file": "src/pages/Selling.tsx"
+    },
+    {
+      "path": "/clients",
+      "component": "Clients",
+      "file": "src/pages/Clients.tsx"
+    },
+    {
+      "path": "/products",
+      "component": "Products",
+      "file": "src/pages/Products.tsx"
+    },
+    {
+      "path": "/history",
+      "component": "History",
+      "file": "src/pages/History.tsx"
+    },
+    {
+      "path": "/suppliers",
+      "component": "Suppliers",
+      "file": "src/pages/Suppliers.tsx"
+    },
+    {
+      "path": "/settings",
+      "component": "Settings",
+      "file": "src/pages/Settings.tsx"
+    },
+    {
+      "path": "/invoice",
+      "component": "Invoice",
+      "file": "src/pages/Invoice.tsx"
+    },
+    {
+      "path": "/bon-de-commande",
+      "component": "BonDeCommandePage",
+      "file": "src/pages/BonDeCommandePage.tsx"
+    },
+    {
+      "path": "/product-movements",
+      "component": "ProductMovements",
+      "file": "src/pages/ProductMovements.tsx"
+    },
+    {
+      "path": "/print-api",
+      "component": "PrintApi",
+      "file": "src/pages/PrintApi.tsx"
+    },
+    {
+      "path": "*",
+      "component": "NotFound",
+      "file": "src/pages/NotFound.tsx"
+    }
+  ],
+  "components": [
+    {
+      "name": "Dashboard",
+      "file": "src/pages/Dashboard.tsx",
+      "route": "/",
+      "purpose": "Displays business overview statistics, revenue charts, and stock/expiration alerts.",
+      "fields": [],
+      "actions": [
+        {
+          "label": "Toggle Payments Section",
+          "selector": "button:has-text('payments')",
+          "description": "Expands or collapses the payments stats section"
+        },
+        {
+          "label": "Toggle Sales Section",
+          "selector": "button:has-text('sales')",
+          "description": "Expands or collapses the sales stats section"
+        },
+        {
+          "label": "Toggle Purchases Section",
+          "selector": "button:has-text('purchases')",
+          "description": "Expands or collapses the purchases stats section"
+        }
+      ],
+      "notes": "Contains a RevenueChart component with time-range filters (week, month, quarter, year)."
+    },
+    {
+      "name": "Buying",
+      "file": "src/pages/Buying.tsx",
+      "route": "/buying",
+      "purpose": "Workflow for purchasing products from suppliers, including cart management and payment.",
+      "fields": [
+        {
+          "label": "Barcode Input",
+          "selector": "input[type='text']",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Supplier Select",
+          "selector": "select",
+          "type": "select",
+          "required": true
+        },
+        {
+          "label": "Payment Amount",
+          "selector": "input[type='number']",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Next Step",
+          "selector": "button:has-text('Next')",
+          "description": "Moves to the next step in the buying wizard"
+        },
+        {
+          "label": "Previous Step",
+          "selector": "button:has-text('Back')",
+          "description": "Moves to the previous step in the buying wizard"
+        },
+        {
+          "label": "Confirm Purchase",
+          "selector": "button:has-text('Confirm')",
+          "description": "Finalizes the purchase transaction"
+        }
+      ],
+      "notes": "Multi-step process: cart -> supplier -> info -> payment -> summary."
+    },
+    {
+      "name": "Selling",
+      "file": "src/pages/Selling.tsx",
+      "route": "/selling",
+      "purpose": "Workflow for selling products to clients, including cart and payment processing.",
+      "fields": [
+        {
+          "label": "Barcode Input",
+          "selector": "input[type='text']",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Client Select",
+          "selector": "select",
+          "type": "select",
+          "required": true
+        },
+        {
+          "label": "Payment Amount",
+          "selector": "input[type='number']",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Next Step",
+          "selector": "button:has-text('Next')",
+          "description": "Moves to the next step in the selling wizard"
+        },
+        {
+          "label": "Previous Step",
+          "selector": "button:has-text('Back')",
+          "description": "Moves to the previous step in the selling wizard"
+        },
+        {
+          "label": "Complete Sale",
+          "selector": "button:has-text('Complete')",
+          "description": "Finalizes the sale transaction"
+        }
+      ],
+      "notes": "Multi-step process: cart -> client -> info -> payment -> summary."
+    },
+    {
+      "name": "Clients",
+      "file": "src/pages/Clients.tsx",
+      "route": "/clients",
+      "purpose": "Management of client records, including adding, editing, and viewing details.",
+      "fields": [
+        {
+          "label": "Search Clients",
+          "selector": "input[placeholder*='Search']",
+          "type": "text",
+          "required": false
+        },
+        {
+          "label": "Client Name",
+          "selector": "input[name='name']",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Client Phone",
+          "selector": "input[name='phone']",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Add Client",
+          "selector": "button:has-text('Add Client')",
+          "description": "Opens the add client modal"
+        },
+        {
+          "label": "Edit Client",
+          "selector": "button:has(svg[data-lucide='edit-2'])",
+          "description": "Opens the edit client modal"
+        },
+        {
+          "label": "Delete Client",
+          "selector": "button:has(svg[data-lucide='trash-2'])",
+          "description": "Triggers client deletion"
+        },
+        {
+          "label": "View Details",
+          "selector": "button:has(svg[data-lucide='eye'])",
+          "description": "Opens client details modal"
+        }
+      ],
+      "notes": "Uses modals for Add/Edit/Details. Table pagination is present."
+    },
+    {
+      "name": "Products",
+      "file": "src/pages/Products.tsx",
+      "route": "/products",
+      "purpose": "Inventory management for products, including stock levels and pricing.",
+      "fields": [
+        {
+          "label": "Search Products",
+          "selector": "input[placeholder*='Search']",
+          "type": "text",
+          "required": false
+        },
+        {
+          "label": "Product Name",
+          "selector": "input[name='name']",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Barcode",
+          "selector": "input[name='barcode']",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Add Product",
+          "selector": "button:has-text('Add Product')",
+          "description": "Opens the add product modal"
+        },
+        {
+          "label": "Edit Product",
+          "selector": "button:has(svg[data-lucide='edit-2'])",
+          "description": "Opens the edit product modal"
+        },
+        {
+          "label": "Delete Product",
+          "selector": "button:has(svg[data-lucide='trash-2'])",
+          "description": "Triggers product deletion"
+        }
+      ],
+      "notes": "Includes product category selection and expiration date pickers."
+    },
+    {
+      "name": "History",
+      "file": "src/pages/History.tsx",
+      "route": "/history",
+      "purpose": "Audit log of all sales and purchase transactions.",
+      "fields": [
+        {
+          "label": "Search Transactions",
+          "selector": "input[placeholder*='Search']",
+          "type": "text",
+          "required": false
+        },
+        {
+          "label": "Filter Type",
+          "selector": "select",
+          "type": "select",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "View Transaction",
+          "selector": "button:has(svg[data-lucide='eye'])",
+          "description": "Opens transaction details"
+        },
+        {
+          "label": "Print Invoice",
+          "selector": "button:has(svg[data-lucide='printer'])",
+          "description": "Navigates to print view"
+        },
+        {
+          "label": "Delete Transaction",
+          "selector": "button:has(svg[data-lucide='trash-2'])",
+          "description": "Deletes the transaction record"
+        }
+      ],
+      "notes": "Allows filtering by date range and transaction type (Sale/Purchase)."
+    },
+    {
+      "name": "Suppliers",
+      "file": "src/pages/Suppliers.tsx",
+      "route": "/suppliers",
+      "purpose": "Management of supplier contact information and purchase history.",
+      "fields": [
+        {
+          "label": "Search Suppliers",
+          "selector": "input[placeholder*='Search']",
+          "type": "text",
+          "required": false
+        },
+        {
+          "label": "Supplier Name",
+          "selector": "input[name='name']",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Add Supplier",
+          "selector": "button:has-text('Add Supplier')",
+          "description": "Opens the add supplier modal"
+        },
+        {
+          "label": "Edit Supplier",
+          "selector": "button:has(svg[data-lucide='edit-2'])",
+          "description": "Opens the edit supplier modal"
+        },
+        {
+          "label": "Delete Supplier",
+          "selector": "button:has(svg[data-lucide='trash-2'])",
+          "description": "Triggers supplier deletion"
+        }
+      ],
+      "notes": "Similar pattern to Clients page."
+    },
+    {
+      "name": "Settings",
+      "file": "src/pages/Settings.tsx",
+      "route": "/settings",
+      "purpose": "Global application configuration including localization, currency, and server settings.",
+      "fields": [
+        {
+          "label": "Language Select",
+          "selector": "select[name='language']",
+          "type": "select",
+          "required": true
+        },
+        {
+          "label": "Currency Input",
+          "selector": "input[name='currency']",
+          "type": "text",
+          "required": true
+        },
+        {
+          "label": "Custom Currency",
+          "selector": "input[name='customCurrency']",
+          "type": "text",
+          "required": false
+        },
+        {
+          "label": "Local Server Toggle",
+          "selector": "input[type='checkbox']",
+          "type": "checkbox",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Save Settings",
+          "selector": "button:has-text('Save')",
+          "description": "Persists settings to the backend"
+        },
+        {
+          "label": "Test Server Connection",
+          "selector": "button:has-text('Test')",
+          "description": "Checks connectivity to the local server"
+        },
+        {
+          "label": "Add Attribute",
+          "selector": "button:has(svg[data-lucide='plus'])",
+          "description": "Adds a custom attribute to an entity"
+        }
+      ],
+      "notes": "Uses Tabs for separating General, Server, and Attribute settings."
+    },
+    {
+      "name": "Invoice",
+      "file": "src/pages/Invoice.tsx",
+      "route": "/invoice",
+      "purpose": "Printable view of a sales invoice or purchase receipt.",
+      "fields": [],
+      "actions": [
+        {
+          "label": "Print Invoice",
+          "selector": "button:has-text('Imprimer')",
+          "description": "Triggers browser print dialog"
+        },
+        {
+          "label": "Back to History",
+          "selector": "button:has-text('Retour')",
+          "description": "Navigates back to the history page"
+        }
+      ],
+      "notes": "Renders a barcode using jsbarcode."
+    },
+    {
+      "name": "BonDeCommandePage",
+      "file": "src/pages/BonDeCommandePage.tsx",
+      "route": "/bon-de-commande",
+      "purpose": "Printable view of a purchase order (Bon de Commande).",
+      "fields": [],
+      "actions": [
+        {
+          "label": "Print Order",
+          "selector": "button:has(svg[data-lucide='printer'])",
+          "description": "Triggers browser print dialog"
+        },
+        {
+          "label": "Back to Buying",
+          "selector": "button:has(svg[data-lucide='arrow-left'])",
+          "description": "Navigates back to the buying page"
+        }
+      ],
+      "notes": "Displays formatted purchase order data."
+    },
+    {
+      "name": "ProductMovements",
+      "file": "src/pages/ProductMovements.tsx",
+      "route": "/product-movements",
+      "purpose": "Detailed log of all stock increments and decrements.",
+      "fields": [
+        {
+          "label": "Search Movements",
+          "selector": "input[placeholder*='Search']",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Refresh Data",
+          "selector": "button:has(svg[data-lucide='refresh-cw'])",
+          "description": "Reloads movement data from server"
+        }
+      ],
+      "notes": "Categorizes movements as Incoming or Outgoing."
+    },
+    {
+      "name": "PrintApi",
+      "file": "src/pages/PrintApi.tsx",
+      "route": "/print-api",
+      "purpose": "API-driven print renderer for various document formats.",
+      "fields": [],
+      "actions": [],
+      "notes": "Primarily a rendering page; interaction is handled via URL search parameters."
+    },
+    {
+      "name": "NotFound",
+      "file": "src/pages/NotFound.tsx",
+      "route": "*",
+      "purpose": "Fallback page for non-existent routes.",
+      "fields": [],
+      "actions": [
+        {
+          "label": "Return Home",
+          "selector": "a[href='/']",
+          "description": "Navigates back to the dashboard"
+        }
+      ],
+      "notes": "Simple 404 error page."
+    }
+  ],
+  "customPatterns": [
+    "Confirmation dialogs appear before delete operations",
+    "Toast notifications (sonner) appear bottom-right after save/delete/update",
+    "Modals are used for all 'Add' and 'Edit' forms",
+    "Multi-step wizards are used for Buying and Selling processes",
+    "RTL (Right-to-Left) layout is applied when Arabic language is selected"
+  ],
+  "globalNotes": "The application is a stock management system supporting Arabic, French, and English. It uses shadcn/ui for components, Lucide for icons, and React Router for navigation. Global state for Language and Currency is managed via Context Providers. The UI is responsive and includes a persistent Sidebar for main navigation."
+}

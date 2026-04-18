@@ -243,8 +243,8 @@ export function useWebSocket() {
 
   const debugAnalyst = useCallback(() => {
     addLog('info', '🔍', 'Running debug analyst...');
-    send({ type: 'debug_analyst', workspaceRoot });
-  }, [send, addLog, workspaceRoot]);
+    send({ type: 'debug_analyst', workspaceRoot, selectedFiles });
+  }, [send, addLog, workspaceRoot, selectedFiles]);
 
   const saveSettingsWs = useCallback((newSettings) => {
     setSaving(true);

@@ -323,6 +323,29 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
           await page.waitForLoadState('networkidle', { timeout: 3000 });
         } catch { /* non-fatal */ }
         await page.waitForTimeout(500);
+
+        // ── Modal re-snapshot: capture new elements after UI state change ──
+        try {
+          const freshSnapshot = await getPageContext(page);
+          const newElements = freshSnapshot?.elements || [];
+          let newCount = 0;
+
+          for (const el of newElements) {
+            // Check text, ariaLabel, placeholder, name — map to selectorDict
+            const keys = [el.text, el.ariaLabel, el.placeholder, el.name].filter(Boolean);
+            for (const key of keys) {
+              const trimmed = key.trim();
+              if (trimmed && !selectorDict[trimmed]) {
+                selectorDict[trimmed] = el.selector;
+                newCount++;
+              }
+            }
+          }
+
+          if (newCount > 0) {
+            onLog(`     📸 Re-snapshot: +${newCount} new selectors after ${step.action}`);
+          }
+        } catch { /* non-fatal — snapshot failure shouldn't block execution */ }
       } else {
         await page.waitForTimeout(200);
       }

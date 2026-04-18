@@ -230,6 +230,37 @@ export default function SettingsModal({ open, onClose, settings, availableProvid
             </div>
           </div>
 
+          {/* Analysis Context Limits */}
+          <div className="settings-section">
+            <div className="section-label" style={{ marginBottom: 12 }}>
+              Analysis Context Limits
+              <span className="section-sublabel">Limits for Code Analyst source collection</span>
+            </div>
+
+            <div className="settings-row">
+              <div className="field-group field-half">
+                <label className="field-label-sm">Max Bytes per File</label>
+                <input
+                  type="number"
+                  className="input-field"
+                  placeholder="No limit (Default)"
+                  value={local.limits?.maxFileBytes || ''}
+                  onChange={e => update('limits.maxFileBytes', e.target.value)}
+                />
+              </div>
+              <div className="field-group field-half">
+                <label className="field-label-sm">Max Total Characters</label>
+                <input
+                  type="number"
+                  className="input-field"
+                  placeholder="No limit (Default)"
+                  value={local.limits?.maxTotalChars || ''}
+                  onChange={e => update('limits.maxTotalChars', e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Per-agent config */}
           <div className="settings-section">
             <div className="section-label" style={{ marginBottom: 12 }}>

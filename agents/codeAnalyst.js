@@ -43,8 +43,6 @@ const NON_UI_PATTERNS = [
     /index\.(ts|js)$/,           // barrel exports
 ];
 
-const MAX_FILE_BYTES = 20_000;   // up from 15k — pages can be large
-const MAX_TOTAL_CHARS = 200_000; // up from 90k — we filter smarter now, budget more
 const MAX_AST_FILES = 60;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -68,7 +66,12 @@ function rankFile(filePath) {
     return 4;
 }
 
-async function collectSourceFiles(projectRoot) {
+async function collectSourceFiles(projectRoot, config = {}) {
+    const maxFileBytesStr = config.limits?.maxFileBytes;
+    const maxTotalCharsStr = config.limits?.maxTotalChars;
+    const maxFileBytes = (maxFileBytesStr && maxFileBytesStr.trim() !== '') ? parseInt(maxFileBytesStr, 10) : Infinity;
+    const maxTotalChars = (maxTotalCharsStr && maxTotalCharsStr.trim() !== '') ? parseInt(maxTotalCharsStr, 10) : Infinity;
+
     const allFiles = await glob(SOURCE_EXTENSIONS, {
         cwd: projectRoot,
         ignore: IGNORE_DIRS.map(d => `**/${d}/**`),
@@ -89,10 +92,10 @@ async function collectSourceFiles(projectRoot) {
     let totalChars = 0;
 
     for (const filePath of filtered) {
-        if (totalChars >= MAX_TOTAL_CHARS) break;
+        if (totalChars >= maxTotalChars) break;
         try {
             const raw = await fs.readFile(filePath, 'utf-8');
-            const content = raw.slice(0, MAX_FILE_BYTES);
+            const content = raw.length > maxFileBytes ? raw.slice(0, maxFileBytes) : raw;
             result.push({ filePath, relativePath: path.relative(projectRoot, filePath), content });
             totalChars += content.length;
         } catch {
@@ -566,7 +569,7 @@ export async function runCodeAnalyst(projectRoot, config, onLog, fileContents) {
     } else {
         // Fallback: scan the project directory
         try {
-            files = await collectSourceFiles(projectRoot);
+            files = await collectSourceFiles(projectRoot, config);
         } catch (err) {
             throw new Error(`Failed to read project: ${err.message}`);
         }
@@ -623,4 +626,12 @@ export async function runCodeAnalyst(projectRoot, config, onLog, fileContents) {
 }
 
 // Exported for debug/testing
-export { collectSourceFiles as _collectSourceFiles, parseFileAST as _parseFileAST };
+export { 
+    collectSourceFiles as _collectSourceFiles, 
+    parseFileAST as _parseFileAST,
+    parseWithAST as _parseWithAST,
+    buildAnalysisPrompt as _buildAnalysisPrompt,
+    callAI as _callAI,
+    parseAppMap as _parseAppMap,
+    mergeAndFinalize as _mergeAndFinalize
+};

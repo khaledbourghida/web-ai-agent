@@ -145,7 +145,11 @@ Generate test scenarios following these rules:
 4. **Be specific** — use real field labels, button names, and values from the app knowledge.
    Do NOT use generic placeholders like "valid data" — use concrete values.
 
-5. **Be thorough** — generate at least 5 scenarios. For forms, generate at least 8.
+5. **Generate EXACTLY 3 scenarios:**
+   - 1 happy path (the main successful flow — most important)
+   - 1 edge case (boundary value, empty input, or special character)
+   - 1 validation failure (required field empty, wrong format, etc.)
+   Do NOT generate more than 3. Quality over quantity.
 
 Return a JSON object with this structure:
 {

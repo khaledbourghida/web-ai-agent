@@ -1,0 +1,354 @@
+[
+  {
+    "path": "src\\pages\\Suppliers.tsx",
+    "size": 55890
+  },
+  {
+    "path": "src\\pages\\Settings.tsx",
+    "size": 33397
+  },
+  {
+    "path": "src\\pages\\Selling.tsx",
+    "size": 50458
+  },
+  {
+    "path": "src\\pages\\Products.tsx",
+    "size": 30773
+  },
+  {
+    "path": "src\\pages\\ProductMovements.tsx",
+    "size": 24402
+  },
+  {
+    "path": "src\\pages\\PrintApi.tsx",
+    "size": 6110
+  },
+  {
+    "path": "src\\pages\\NotFound.tsx",
+    "size": 849
+  },
+  {
+    "path": "src\\pages\\Invoice.tsx",
+    "size": 25344
+  },
+  {
+    "path": "src\\pages\\History.tsx",
+    "size": 173510
+  },
+  {
+    "path": "src\\pages\\Dashboard.tsx",
+    "size": 11917
+  },
+  {
+    "path": "src\\pages\\Clients.tsx",
+    "size": 46514
+  },
+  {
+    "path": "src\\pages\\Buying.tsx",
+    "size": 56367
+  },
+  {
+    "path": "src\\pages\\BonDeCommandePage.tsx",
+    "size": 9980
+  },
+  {
+    "path": "src\\pages\\BonDeCommande.tsx",
+    "size": 18396
+  },
+  {
+    "path": "src\\components\\NavLink.tsx",
+    "size": 751
+  },
+  {
+    "path": "src\\components\\ui\\use-toast.ts",
+    "size": 82
+  },
+  {
+    "path": "src\\components\\ui\\tooltip.tsx",
+    "size": 1155
+  },
+  {
+    "path": "src\\components\\ui\\toggle.tsx",
+    "size": 1416
+  },
+  {
+    "path": "src\\components\\ui\\toggle-group.tsx",
+    "size": 1714
+  },
+  {
+    "path": "src\\components\\ui\\toaster.tsx",
+    "size": 730
+  },
+  {
+    "path": "src\\components\\ui\\toast.tsx",
+    "size": 4798
+  },
+  {
+    "path": "src\\components\\ui\\textarea.tsx",
+    "size": 751
+  },
+  {
+    "path": "src\\components\\ui\\tabs.tsx",
+    "size": 1897
+  },
+  {
+    "path": "src\\components\\ui\\table.tsx",
+    "size": 2694
+  },
+  {
+    "path": "src\\components\\ui\\switch.tsx",
+    "size": 1147
+  },
+  {
+    "path": "src\\components\\ui\\sonner.tsx",
+    "size": 877
+  },
+  {
+    "path": "src\\components\\ui\\slider.tsx",
+    "size": 1065
+  },
+  {
+    "path": "src\\components\\ui\\skeleton.tsx",
+    "size": 234
+  },
+  {
+    "path": "src\\components\\ui\\sidebar.tsx",
+    "size": 22837
+  },
+  {
+    "path": "src\\components\\ui\\sheet.tsx",
+    "size": 4197
+  },
+  {
+    "path": "src\\components\\ui\\separator.tsx",
+    "size": 698
+  },
+  {
+    "path": "src\\components\\ui\\select.tsx",
+    "size": 5575
+  },
+  {
+    "path": "src\\components\\ui\\scroll-area.tsx",
+    "size": 1608
+  },
+  {
+    "path": "src\\components\\ui\\resizable.tsx",
+    "size": 1696
+  },
+  {
+    "path": "src\\components\\ui\\radio-group.tsx",
+    "size": 1447
+  },
+  {
+    "path": "src\\components\\ui\\progress.tsx",
+    "size": 765
+  },
+  {
+    "path": "src\\components\\ui\\popover.tsx",
+    "size": 1239
+  },
+  {
+    "path": "src\\components\\ui\\pagination.tsx",
+    "size": 2683
+  },
+  {
+    "path": "src\\components\\ui\\navigation-menu.tsx",
+    "size": 5030
+  },
+  {
+    "path": "src\\components\\ui\\menubar.tsx",
+    "size": 7863
+  },
+  {
+    "path": "src\\components\\ui\\label.tsx",
+    "size": 696
+  },
+  {
+    "path": "src\\components\\ui\\input.tsx",
+    "size": 799
+  },
+  {
+    "path": "src\\components\\ui\\input-otp.tsx",
+    "size": 2166
+  },
+  {
+    "path": "src\\components\\ui\\hover-card.tsx",
+    "size": 1193
+  },
+  {
+    "path": "src\\components\\ui\\form.tsx",
+    "size": 4014
+  },
+  {
+    "path": "src\\components\\ui\\dropdown-menu.tsx",
+    "size": 7260
+  },
+  {
+    "path": "src\\components\\ui\\drawer.tsx",
+    "size": 2941
+  },
+  {
+    "path": "src\\components\\ui\\dialog.tsx",
+    "size": 3761
+  },
+  {
+    "path": "src\\components\\ui\\context-menu.tsx",
+    "size": 7191
+  },
+  {
+    "path": "src\\components\\ui\\command.tsx",
+    "size": 4821
+  },
+  {
+    "path": "src\\components\\ui\\collapsible.tsx",
+    "size": 320
+  },
+  {
+    "path": "src\\components\\ui\\checkbox.tsx",
+    "size": 1053
+  },
+  {
+    "path": "src\\components\\ui\\chart.tsx",
+    "size": 9987
+  },
+  {
+    "path": "src\\components\\ui\\carousel.tsx",
+    "size": 6249
+  },
+  {
+    "path": "src\\components\\ui\\card.tsx",
+    "size": 1785
+  },
+  {
+    "path": "src\\components\\ui\\calendar.tsx",
+    "size": 2563
+  },
+  {
+    "path": "src\\components\\ui\\button.tsx",
+    "size": 1840
+  },
+  {
+    "path": "src\\components\\ui\\breadcrumb.tsx",
+    "size": 2687
+  },
+  {
+    "path": "src\\components\\ui\\badge.tsx",
+    "size": 1089
+  },
+  {
+    "path": "src\\components\\ui\\avatar.tsx",
+    "size": 1365
+  },
+  {
+    "path": "src\\components\\ui\\aspect-ratio.tsx",
+    "size": 143
+  },
+  {
+    "path": "src\\components\\ui\\alert.tsx",
+    "size": 1546
+  },
+  {
+    "path": "src\\components\\ui\\alert-dialog.tsx",
+    "size": 4313
+  },
+  {
+    "path": "src\\components\\ui\\accordion.tsx",
+    "size": 1976
+  },
+  {
+    "path": "src\\components\\layout\\Topbar.tsx",
+    "size": 1139
+  },
+  {
+    "path": "src\\components\\layout\\Sidebar.tsx",
+    "size": 2834
+  },
+  {
+    "path": "src\\components\\layout\\MainLayout.tsx",
+    "size": 582
+  },
+  {
+    "path": "src\\components\\dashboard\\StatCard.tsx",
+    "size": 2430
+  },
+  {
+    "path": "src\\components\\dashboard\\RevenueChart.tsx",
+    "size": 9235
+  },
+  {
+    "path": "src\\components\\dashboard\\AlertsTable.tsx",
+    "size": 5241
+  },
+  {
+    "path": "src\\invoice_templates\\Thermal80mm.tsx",
+    "size": 7474
+  },
+  {
+    "path": "src\\invoice_templates\\Thermal58mm.tsx",
+    "size": 7752
+  },
+  {
+    "path": "src\\invoice_templates\\PrintRouter.tsx",
+    "size": 13153
+  },
+  {
+    "path": "src\\invoice_templates\\A5Compact.tsx",
+    "size": 13503
+  },
+  {
+    "path": "src\\invoice_templates\\A5BonDeCommande.tsx",
+    "size": 12637
+  },
+  {
+    "path": "src\\invoice_templates\\A4InvoiceRenderer.tsx",
+    "size": 16404
+  },
+  {
+    "path": "src\\invoice_templates\\A4BonDeCommandeRenderer.tsx",
+    "size": 14871
+  },
+  {
+    "path": "src\\contexts\\LanguageContext.tsx",
+    "size": 2561
+  },
+  {
+    "path": "src\\contexts\\CurrencyContext.tsx",
+    "size": 1772
+  },
+  {
+    "path": "src\\App.tsx",
+    "size": 2469
+  },
+  {
+    "path": "src\\invoice_templates\\types.ts",
+    "size": 1876
+  },
+  {
+    "path": "src\\hooks\\use-toast.ts",
+    "size": 3935
+  },
+  {
+    "path": "src\\hooks\\use-mobile.tsx",
+    "size": 576
+  },
+  {
+    "path": "src\\services\\mock\\transactions.mock.ts",
+    "size": 3501
+  },
+  {
+    "path": "src\\services\\mock\\seller.mock.ts",
+    "size": 669
+  },
+  {
+    "path": "src\\services\\mock\\products.mock.ts",
+    "size": 2879
+  },
+  {
+    "path": "src\\services\\mock\\dashboard.mock.ts",
+    "size": 2763
+  },
+  {
+    "path": "src\\services\\mock\\clients.mock.ts",
+    "size": 2319
+  }
+]

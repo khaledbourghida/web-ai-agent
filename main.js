@@ -13,7 +13,7 @@ import { WebSocketServer } from 'ws';
 import { v4 as uuidv4 } from 'uuid';
 import { getBrowserForSession, closeBrowserForSession, getPageContext } from './server/browser.js';
 import { runPipeline } from './agents/coordinator.js';
-import { loadSettings, saveSettings, getAvailableProviders } from './server/settings.js';
+import { loadSettings, saveSettings, getAvailableProviders, getAgentConfig } from './server/settings.js';
 import { getDirectoryTree } from './server/files.js';
 import { runDebugAnalyst } from './tests/debug-analyst.js';
 
@@ -110,12 +110,36 @@ function startServer() {
       if (msg.type === 'debug_analyst') {
         try {
           const projectRoot = msg.workspaceRoot || process.cwd();
-          ws.send(JSON.stringify({ type: 'agent_log', agent: 'Debug', step: 0, message: `Running debug analyst on: ${projectRoot}` }));
-          const result = await runDebugAnalyst(projectRoot);
-          ws.send(JSON.stringify({ type: 'debug_analyst_result', data: result }));
-          ws.send(JSON.stringify({ type: 'agent_log', agent: 'Debug', step: 0, message: `Done — ${result.fileCollection.total} files, ${result.astResults.totalFields} fields, ${result.astResults.totalButtons} buttons, ${result.astResults.totalRoutes} routes` }));
+          const settings = await loadSettings();
+          const config = getAgentConfig(settings, 'codeAnalyst');
+
+          const onLog = (message) => {
+            ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message }));
+          };
+
+          ws.send(JSON.stringify({ type: 'pipeline_start', goal: 'Debug Analyst explicitly running' }));
+          
+          // Read user-selected files
+          const fileContents = [];
+          for (const filePath of (msg.selectedFiles || [])) {
+            try {
+              const fs = await import('fs/promises');
+              const content = await fs.readFile(filePath, 'utf-8');
+              const relativePath = msg.workspaceRoot
+                ? filePath.replace(msg.workspaceRoot, '').replace(/^[\\/]/, '')
+                : filePath.split(/[\\/]/).pop();
+              fileContents.push({ filePath, relativePath, content });
+            } catch (err) { }
+          }
+
+          ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message: `Running full debug execution on: ${projectRoot}` }));
+          
+          await runDebugAnalyst(projectRoot, config, onLog, fileContents);
+
+          ws.send(JSON.stringify({ type: 'pipeline_done' }));
         } catch (err) {
-          ws.send(JSON.stringify({ type: 'agent_log', agent: 'Debug', step: 0, message: `Debug failed: ${err.message}` }));
+          ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message: `Debug failed: ${err.message}` }));
+          ws.send(JSON.stringify({ type: 'pipeline_done' }));
         }
       }
 
