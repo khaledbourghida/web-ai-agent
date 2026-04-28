@@ -1,4 +1,6 @@
 // openai.js — OpenAI API Provider
+import { retryFetch } from './retryFetch.js';
+
 export default {
   id: 'openai',
   name: 'OpenAI',
@@ -6,11 +8,12 @@ export default {
   defaultModel: 'gpt-4o',
 
   async ask(messages, system, screenshotB64, config) {
-    const { baseUrl, apiKey, model } = config.api;
+    const { baseUrl, apiKey, model, temperature } = config.api;
 
     if (!apiKey) throw new Error("API key not configured for OpenAI. Check your .env file or Settings.");
 
-    const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+    const finalBaseUrl = baseUrl || 'https://api.openai.com/v1';
+    const url = `${finalBaseUrl.replace(/\/+$/, '')}/chat/completions`;
 
     // OpenAI payload format
     const formattedMessages = [
@@ -36,7 +39,7 @@ export default {
       }
     });
 
-    const res = await fetch(url, {
+    const res = await retryFetch(url, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -46,7 +49,7 @@ export default {
         model: model,
         messages: formattedMessages,
         max_tokens: config.api?.maxOutputTokens || 8192,
-        temperature: 0.1,
+        temperature: temperature ?? 0.1,
         response_format: { type: "json_object" }
       }),
     });

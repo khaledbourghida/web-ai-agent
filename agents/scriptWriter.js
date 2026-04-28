@@ -9,6 +9,7 @@
 //   3. callAI()                — AI writes complete Playwright test code
 //   4. parseAndValidate()      — extract code blocks, validate syntax patterns
 //   5. assembleOutput()        — structure final output for browserExecutor
+import { askLLM } from '../server/llmClient.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STAGE 1 — Map selectors into scenario steps
@@ -163,19 +164,10 @@ Return ONLY the JSON object. No markdown fences, no explanation.`;
 // STAGE 3 — AI call
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function callAI(prompt, config) {
-  const providerId = config.api?.provider || 'gemini';
-  let adapter;
-  try {
-    adapter = (await import(`../api/${providerId}.js`)).default;
-  } catch {
-    throw new Error(`API provider '${providerId}' not found. Check settings.`);
-  }
-
+async function callAI(prompt, config, onLog) {
   const messages = [{ role: 'user', content: prompt }];
-  const system = 'You are a Playwright test automation expert. Return only valid JSON. No markdown, no explanation.';
-
-  return await adapter.ask(messages, system, null, config);
+  const system = 'You are a Playwright automation expert. Return only valid JSON. No markdown, no explanation.';
+  return await askLLM(messages, system, null, config, onLog);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -291,7 +283,7 @@ export async function runScriptWriter(input, config, onLog) {
 
   let raw;
   try {
-    raw = await callAI(prompt, config);
+    raw = await callAI(prompt, config, onLog);
   } catch (err) {
     throw new Error(`Script Writer AI call failed: ${err.message}`);
   }

@@ -1,16 +1,19 @@
 // openrouter.js — OpenRouter API Provider
+import { retryFetch } from './retryFetch.js';
+
 export default {
   id: 'openrouter',
   name: 'OpenRouter',
   defaultBaseUrl: 'https://openrouter.ai/api/v1',
-  defaultModel: 'anthropic/claude-3.5-sonnet',
+  defaultModel: 'qwen/qwen3-coder',
 
   async ask(messages, system, screenshotB64, config) {
-    const { baseUrl, apiKey, model } = config.api;
+    const { baseUrl, apiKey, model, temperature } = config.api;
 
     if (!apiKey) throw new Error("API key not configured for OpenRouter. Check your .env file or Settings.");
 
-    const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+    const finalBaseUrl = baseUrl || 'https://openrouter.ai/api/v1';
+    const url = `${finalBaseUrl.replace(/\/+$/, '')}/chat/completions`;
 
     // OpenRouter uses the exact same format as OpenAI
     const formattedMessages = [
@@ -19,15 +22,15 @@ export default {
 
     messages.forEach((m, i) => {
       const isLastUser = m.role === "user" && i === messages.length - 1;
-      
+
       if (isLastUser && screenshotB64) {
         formattedMessages.push({
           role: "user",
           content: [
             { type: "text", text: m.content },
-            { 
-              type: "image_url", 
-              image_url: { url: `data:image/jpeg;base64,${screenshotB64}` } 
+            {
+              type: "image_url",
+              image_url: { url: `data:image/jpeg;base64,${screenshotB64}` }
             }
           ]
         });
@@ -42,13 +45,13 @@ export default {
       model: model,
       messages: formattedMessages,
       max_tokens: config.api?.maxOutputTokens || 8192,
-      temperature: 0.1,
+      temperature: temperature ?? 0.1,
       response_format: { type: "json_object" }
     };
 
-    const res = await fetch(url, {
+    const res = await retryFetch(url, {
       method: "POST",
-      headers: { 
+      headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
         "HTTP-Referer": "https://github.com/web-ai-tester", // OpenRouter asks for this
@@ -70,7 +73,7 @@ export default {
 
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content;
-    
+
     if (!text) throw new Error("OpenRouter returned an empty response");
 
     return text.trim();

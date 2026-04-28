@@ -1,5 +1,7 @@
 // ollama.js — Ollama Local Model Provider
 // Uses the OpenAI-compatible endpoint at /v1/chat/completions
+import { retryFetch } from './retryFetch.js';
+
 export default {
   id: 'ollama',
   name: 'Ollama (Local)',
@@ -7,7 +9,7 @@ export default {
   defaultModel: 'gemma4:e4b',
 
   async ask(messages, system, screenshotB64, config) {
-    const { baseUrl, model } = config.api;
+    const { baseUrl, model, temperature } = config.api;
     const host = (baseUrl || 'http://localhost:11434').replace(/\/+$/, '');
 
     // Ollama exposes an OpenAI-compatible endpoint
@@ -40,7 +42,7 @@ export default {
     const payload = {
       model: model || 'qwen2.5:7b',
       messages: formattedMessages,
-      temperature: 0.1,
+      temperature: temperature ?? 0.1,
       stream: false,
     };
 
@@ -55,7 +57,7 @@ export default {
 
     let res;
     try {
-      res = await fetch(url, {
+      res = await retryFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

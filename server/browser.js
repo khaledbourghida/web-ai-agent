@@ -115,3 +115,45 @@ export async function getPageSnapshot(page) {
   ]);
   return { pageContext, screenshot };
 }
+
+// ── Orphaned Chromium cleanup ─────────────────────────────────────────────────
+// On process exit (crash, SIGINT, SIGTERM), close all active browser sessions
+// to prevent zombie Chromium processes.
+
+async function cleanupAllSessions() {
+  const entries = [...sessions.entries()];
+  if (entries.length === 0) return;
+  console.log(`[browser] Cleaning up ${entries.length} browser session(s)…`);
+  await Promise.allSettled(
+    entries.map(([id, s]) => {
+      sessions.delete(id);
+      return s.browser.close().catch(() => {});
+    })
+  );
+}
+
+// Graceful shutdown signals
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    await cleanupAllSessions();
+    process.exit(0);
+  });
+}
+
+// beforeExit fires when the event loop empties (not on signals)
+process.on('beforeExit', async () => {
+  await cleanupAllSessions();
+});
+
+// Last resort — uncaught exceptions / unhandled rejections
+process.on('uncaughtException', async (err) => {
+  console.error('[browser] Uncaught exception — cleaning up browsers:', err.message);
+  await cleanupAllSessions();
+  process.exit(1);
+});
+
+process.on('unhandledRejection', async (reason) => {
+  console.error('[browser] Unhandled rejection — cleaning up browsers:', reason);
+  await cleanupAllSessions();
+  process.exit(1);
+});

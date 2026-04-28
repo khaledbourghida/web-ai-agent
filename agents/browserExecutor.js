@@ -9,22 +9,13 @@
 //   2. executeScenario()      — run each scenario's steps sequentially
 //   3. executeStep()          — map scenario step action to Playwright page method
 //   4. captureFailure()       — screenshot + DOM snapshot on failure
-//   5. assembleResults()      — aggregate all scenario results
+//   5. assembleResults()      — aggregate all scenarios
 
 import { getPageContext, getScreenshot } from '../server/browser.js';
 import { executeAction } from '../server/actions.js';
 import { runStepFixer } from './stepFixer.js';
+import { getLearnedSelector, saveLearnedSelector } from '../server/cache.js';
 
-const MAX_RETRIES = 2;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 1 — Attach monitoring to the page
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Sets up console error capture and network failure tracking.
- * Returns a collector object with .stop() to detach listeners.
- */
 function setupMonitors(page) {
   const consoleErrors = [];
   const networkErrors = [];
@@ -76,41 +67,37 @@ function setupMonitors(page) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 3 — Execute a single step
-// ─────────────────────────────────────────────────────────────────────────────
+async function getInputValue(page, selector) {
+  try {
+    const val = await page.locator(selector).first().inputValue({ timeout: 1500 });
+    return val ?? '';
+  } catch {
+    return null;
+  }
+}
 
-/**
- * Maps a structured scenario step to the Playwright page action.
- * Uses the selectorDict to resolve targets when possible.
- */
 async function executeStep(page, step, selectorDict) {
   const resolveSelector = (target) => {
-    // Direct dictionary lookup
     if (selectorDict[target]) return selectorDict[target];
 
-    // Case-insensitive lookup
     const lower = target.toLowerCase().trim();
     const match = Object.entries(selectorDict).find(
       ([k]) => k.toLowerCase().trim() === lower
     );
     if (match) return match[1];
 
-    // Partial match
     const partial = Object.entries(selectorDict).find(([k]) => {
       const l = k.toLowerCase().trim();
       return l.includes(lower) || lower.includes(l);
     });
     if (partial) return partial[1];
 
-    // Fallback: use text= selector for the target label
     return `text=${target}`;
   };
 
   switch (step.action) {
     case 'navigate': {
       let url = step.value || step.target;
-      // Handle relative URLs by prepending current page origin
       if (url.startsWith('/')) {
         const currentUrl = new URL(page.url());
         url = `${currentUrl.origin}${url}`;
@@ -119,10 +106,9 @@ async function executeStep(page, step, selectorDict) {
         url = `${currentUrl.origin}/${url}`;
       }
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
-      // Wait for page to fully render (React hydration, data loading, etc.)
       try {
         await page.waitForLoadState('networkidle', { timeout: 5000 });
-      } catch { /* non-fatal */ }
+      } catch { }
       await page.waitForTimeout(500);
       break;
     }
@@ -135,8 +121,73 @@ async function executeStep(page, step, selectorDict) {
 
     case 'fill': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'fill', selector, value: step.value || '' });
-      break;
+      const targetValue = step.value || '';
+
+      try {
+        await executeAction(page, { action: 'fill', selector, value: targetValue });
+        const val1 = await getInputValue(page, selector);
+        if (val1 === null || val1 === targetValue) break;
+      } catch { }
+
+      try {
+        const jsSuccess = await page.evaluate((sel, val) => {
+          const el = document.querySelector(sel);
+          if (!el) return false;
+
+          const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype, 'value'
+          )?.set;
+
+          if (nativeInputValueSetter) {
+            nativeInputValueSetter.call(el, val);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+
+          const nativeTextareaSetter = Object.getOwnPropertyDescriptor(
+            window.HTMLTextAreaElement.prototype, 'value'
+          )?.set;
+          if (nativeTextareaSetter) {
+            nativeTextareaSetter.call(el, val);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+
+          return false;
+        }, selector, targetValue);
+
+        if (jsSuccess) {
+          await page.waitForTimeout(200);
+          try { await page.keyboard.press('Escape'); } catch { }
+          const val2 = await getInputValue(page, selector);
+          if (val2 === null || val2 === targetValue) break;
+        }
+      } catch { }
+      try {
+        await page.locator(selector).click();
+        await page.waitForTimeout(400);
+
+        try {
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(200);
+        } catch { }
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type(targetValue, { delay: 30 });
+
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(300);
+
+        const val3 = await getInputValue(page, selector);
+        if (val3 === null || val3 === targetValue) break;
+      } catch { }
+
+      throw new Error(
+        `fill: could not set value "${targetValue}" on "${step.target}" — ` +
+        `tried standard fill, JS native setter, and keyboard input. ` +
+        `Selector used: ${selector}`
+      );
     }
 
     case 'clear': {
@@ -175,10 +226,7 @@ async function executeStep(page, step, selectorDict) {
     }
 
     case 'assert': {
-      // Assertions: check if the target element/text is visible
       const target = step.target;
-
-      // Try selector dict first
       const dictSel = selectorDict[target];
       if (dictSel) {
         const el = page.locator(dictSel);
@@ -186,7 +234,6 @@ async function executeStep(page, step, selectorDict) {
         break;
       }
 
-      // Try text-based assertion
       const textEl = page.getByText(target, { exact: false });
       await textEl.first().waitFor({ state: 'visible', timeout: 5000 });
       break;
@@ -197,21 +244,17 @@ async function executeStep(page, step, selectorDict) {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 4 — Capture failure context
-// ─────────────────────────────────────────────────────────────────────────────
-
 async function captureFailure(page) {
   let screenshot = null;
   let domSnapshot = null;
 
   try {
     screenshot = await getScreenshot(page);
-  } catch { /* non-fatal */ }
+  } catch { }
 
   try {
     domSnapshot = await getPageContext(page);
-  } catch { /* non-fatal */ }
+  } catch { }
 
   return { screenshot, domSnapshot };
 }
@@ -230,108 +273,114 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
     let lastError = null;
     let succeeded = false;
 
-    // ── Try the step, with retry via stepFixer on failure ───────────
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      const currentStep = attempt === 0 ? step : null; // will be set by fixer below
+    try {
+      await executeStep(page, step, selectorDict);
+      succeeded = true;
+      stepResults.push({
+        stepNumber: step.stepNumber,
+        action: step.action,
+        target: step.target,
+        value: step.value || null,
+        status: 'passed',
+        duration: Date.now() - startTime,
+        error: null,
+        fixed: false,
+      });
+      onLog(`     ✓ Step ${step.stepNumber}: ${step.action} → ${step.target}`);
+    } catch (err) {
+      lastError = err;
+      onLog(`     ✕ Step ${step.stepNumber}: ${step.action} → ${step.target} — ${err.message.slice(0, 100)}`);
 
-      try {
-        if (attempt === 0) {
-          // First attempt — use original step
-          await executeStep(page, step, selectorDict);
-        } else {
-          // Retry with fixed step — already handled below
-          break; // shouldn't reach here
+      const learned = getLearnedSelector(page.url(), step.target, step.action);
+      if (learned) {
+        onLog(`     🧠 Self-Learning: using cached fix "${learned.corrected_selector}"`);
+        try {
+          await executeAction(page, {
+            action: step.action,
+            selector: learned.corrected_selector,
+            value: step.value || '',
+            url: step.value || step.target,
+            key: step.value || step.target,
+          });
+
+          succeeded = true;
+          fixesApplied++;
+          stepResults.push({
+            stepNumber: step.stepNumber,
+            action: step.action,
+            target: step.target,
+            value: step.value || null,
+            status: 'passed',
+            duration: Date.now() - startTime,
+            error: null,
+            fixed: true,
+            fixedSelector: learned.corrected_selector,
+          });
+          onLog(`     ✓ Step ${step.stepNumber}: FIXED (Cache) → ${learned.corrected_selector}`);
+          continue;
+        } catch (cacheErr) {
+          onLog(`     ⚠ Cached fix failed. Falling back to AI stepFixer...`);
         }
+      }
 
-        succeeded = true;
-        stepResults.push({
-          stepNumber: step.stepNumber,
-          action: step.action,
-          target: step.target,
-          value: step.value || null,
-          status: 'passed',
-          duration: Date.now() - startTime,
-          error: null,
-          fixed: false,
-        });
-        onLog(`     ✓ Step ${step.stepNumber}: ${step.action} → ${step.target}`);
-        break;
+      const fixResult = await runStepFixer({
+        failedStep: step,
+        error: err.message,
+        scenario,
+        page,
+      }, onLog);
 
-      } catch (err) {
-        lastError = err;
+      if (fixResult.correctedStep && !fixResult.shouldSkip) {
+        onLog(`     ↻ Step ${step.stepNumber}: retrying with fixed selector…`);
+        try {
+          const fixedSelector = fixResult.correctedStep.selector;
 
-        if (attempt === 0) {
-          // First failure — try stepFixer
-          onLog(`     ✕ Step ${step.stepNumber}: ${step.action} → ${step.target} — ${err.message.slice(0, 100)}`);
+          saveLearnedSelector(page.url(), step.target, step.action, fixedSelector);
 
-          const fixResult = await runStepFixer({
-            failedStep: step,
-            error: err.message,
-            scenario,
-            page,
-          }, onLog);
+          await executeAction(page, {
+            action: step.action,
+            selector: fixedSelector,
+            value: step.value || '',
+            url: step.value || step.target,
+            key: step.value || step.target,
+          });
 
-          if (fixResult.correctedStep && !fixResult.shouldSkip) {
-            // Retry with the corrected step
-            onLog(`     ↻ Step ${step.stepNumber}: retrying with fixed selector…`);
-            try {
-              // Use the corrected selector directly
-              const fixedStep = { ...step, target: fixResult.correctedStep._originalTarget };
-              const fixedSelector = fixResult.correctedStep.selector;
-
-              // Execute with the fixed selector directly
-              await executeAction(page, {
-                action: step.action,
-                selector: fixedSelector,
-                value: step.value || '',
-                url: step.value || step.target,
-                key: step.value || step.target,
-              });
-
-              succeeded = true;
-              fixesApplied++;
-              stepResults.push({
-                stepNumber: step.stepNumber,
-                action: step.action,
-                target: step.target,
-                value: step.value || null,
-                status: 'passed',
-                duration: Date.now() - startTime,
-                error: null,
-                fixed: true,
-                fixedSelector: fixedSelector,
-              });
-              onLog(`     ✓ Step ${step.stepNumber}: FIXED → ${fixedSelector}`);
-              break;
-
-            } catch (retryErr) {
-              lastError = retryErr;
-              onLog(`     ✕ Step ${step.stepNumber}: retry also failed — ${retryErr.message.slice(0, 100)}`);
-            }
-          } else {
-            onLog(`     ✕ Step ${step.stepNumber}: stepFixer could not find a match`);
-          }
+          succeeded = true;
+          fixesApplied++;
+          stepResults.push({
+            stepNumber: step.stepNumber,
+            action: step.action,
+            target: step.target,
+            value: step.value || null,
+            status: 'passed',
+            duration: Date.now() - startTime,
+            error: null,
+            fixed: true,
+            fixedSelector: fixedSelector,
+          });
+          onLog(`     ✓ Step ${step.stepNumber}: FIXED → ${fixedSelector}`);
+        } catch (retryErr) {
+          lastError = retryErr;
+          onLog(`     ✕ Step ${step.stepNumber}: retry also failed — ${retryErr.message.slice(0, 100)}`);
         }
+      } else {
+        onLog(`     ✕ Step ${step.stepNumber}: stepFixer could not find a match`);
       }
     }
 
-    // ── Post-step handling ───────────────────────────────────────────
     if (succeeded) {
-      // Settle time after actions that change UI state (modals, transitions)
       if (['click', 'select', 'navigate'].includes(step.action)) {
         try {
           await page.waitForLoadState('networkidle', { timeout: 3000 });
-        } catch { /* non-fatal */ }
+        } catch { }
         await page.waitForTimeout(500);
 
-        // ── Modal re-snapshot: capture new elements after UI state change ──
         try {
           const freshSnapshot = await getPageContext(page);
           const newElements = freshSnapshot?.elements || [];
           let newCount = 0;
 
           for (const el of newElements) {
-            // Check text, ariaLabel, placeholder, name — map to selectorDict
             const keys = [el.text, el.ariaLabel, el.placeholder, el.name].filter(Boolean);
             for (const key of keys) {
               const trimmed = key.trim();
@@ -345,12 +394,11 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
           if (newCount > 0) {
             onLog(`     📸 Re-snapshot: +${newCount} new selectors after ${step.action}`);
           }
-        } catch { /* non-fatal — snapshot failure shouldn't block execution */ }
+        } catch { }
       } else {
         await page.waitForTimeout(200);
       }
     } else {
-      // Step permanently failed
       passed = false;
       failedAtStep = step.stepNumber;
 
@@ -365,12 +413,9 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
         fixed: false,
       });
 
-      // Capture failure context
       const failCtx = await captureFailure(page);
       failureScreenshot = failCtx.screenshot;
       failureDom = failCtx.domSnapshot;
-
-      // Stop executing remaining steps
       break;
     }
   }
@@ -391,16 +436,11 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 5 — Assemble all results
-// ─────────────────────────────────────────────────────────────────────────────
-
 function assembleResults(scenarioResults, monitors) {
   const total = scenarioResults.length;
   const passedCount = scenarioResults.filter(r => r.passed).length;
   const failedCount = total - passedCount;
 
-  // Collect HTTP errors (4xx/5xx) from the network log
   const httpErrors = monitors.networkLog
     .filter(n => n.isError)
     .map(n => ({ url: n.url, method: n.method, status: n.status }));
@@ -419,17 +459,13 @@ function assembleResults(scenarioResults, monitors) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
-
 /**
  * @param {object}   input
- * @param {array}    input.scenarios    — from scenarioWriter
- * @param {object}   input.selectorDict — from selectorExpert
- * @param {object}   input.page         — Playwright page object (from browser.js)
- * @param {object}   config             — settings object
- * @param {function} onLog              — (string) => void
+ * @param {array}    input.scenarios    
+ * @param {object}   input.selectorDict 
+ * @param {object}   input.page         
+ * @param {object}   config            
+ * @param {function} onLog              
  * @returns {Promise<{ scenarios: array, summary: object, consoleErrors: array, networkErrors: array, httpErrors: array }>}
  */
 export async function runBrowserExecutor(input, config, onLog) {
@@ -452,32 +488,28 @@ export async function runBrowserExecutor(input, config, onLog) {
 
   onLog(`◈ Browser Executor: running ${scenarios.length} scenarios with ${Object.keys(selectorDict).length} selectors`);
 
-  // Stage 1 — Setup monitors
   const monitors = setupMonitors(page);
 
-  // Stage 2 — Execute each scenario
   const scenarioResults = [];
 
-  for (let i = 0; i < scenarios.length; i++) {
-    const sc = scenarios[i];
-    const icon = sc.priority === 'critical' ? '🔴' : sc.priority === 'high' ? '🟠' : '🟢';
-    onLog(`\n   ${icon} [${i + 1}/${scenarios.length}] ${sc.id}: ${sc.name}`);
+  try {
+    for (let i = 0; i < scenarios.length; i++) {
+      const sc = scenarios[i];
+      const icon = sc.priority === 'critical' ? '🔴' : sc.priority === 'high' ? '🟠' : '🟢';
+      onLog(`\n   ${icon} [${i + 1}/${scenarios.length}] ${sc.id}: ${sc.name}`);
 
-    const result = await executeScenario(page, sc, selectorDict, onLog);
-    scenarioResults.push(result);
+      const result = await executeScenario(page, sc, selectorDict, onLog);
+      scenarioResults.push(result);
 
-    const status = result.passed ? '✅ PASSED' : '❌ FAILED';
-    const fixNote = result.fixesApplied > 0 ? ` (${result.fixesApplied} step${result.fixesApplied > 1 ? 's' : ''} fixed)` : '';
-    onLog(`   ${status} — ${result.executedSteps}/${result.totalSteps} steps${fixNote}`);
+      const status = result.passed ? '✅ PASSED' : '❌ FAILED';
+      const fixNote = result.fixesApplied > 0 ? ` (${result.fixesApplied} step${result.fixesApplied > 1 ? 's' : ''} fixed)` : '';
+      onLog(`   ${status} — ${result.executedSteps}/${result.totalSteps} steps${fixNote}`);
+    }
+  } finally {
+    monitors.stop();
   }
 
-  // Detach monitors
-  monitors.stop();
-
-  // Stage 5 — Assemble
   const output = assembleResults(scenarioResults, monitors);
-
-  // Summary log
   const totalFixes = scenarioResults.reduce((s, r) => s + (r.fixesApplied || 0), 0);
   onLog(`\n◈ Browser Executor: execution complete`);
   onLog(`   Total: ${output.summary.total} | Passed: ${output.summary.passed} | Failed: ${output.summary.failed} | Pass rate: ${output.summary.passRate}%`);

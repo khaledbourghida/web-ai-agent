@@ -22,6 +22,7 @@ const DEFAULT_AGENT_CONFIG = {
   model: 'gemini-2.0-flash',
   baseUrl: '',
   apiKey: '',
+  temperature: '',  // empty = use provider default (0.1)
 };
 
 const DEFAULT_SETTINGS = {
@@ -107,6 +108,7 @@ export async function saveSettings(settings) {
       model: (agent.model || clean.api.model).trim(),
       baseUrl: (agent.baseUrl || '').trim(),
       apiKey: (agent.apiKey || '').trim(),
+      temperature: agent.temperature !== undefined && agent.temperature !== '' ? String(agent.temperature).trim() : '',
     };
   }
 
@@ -126,6 +128,11 @@ export function getAgentConfig(settings, agentName) {
 
   const provider = agent.provider || global.provider || 'gemini';
 
+  // Parse temperature: empty string or undefined → null (let provider use its default)
+  const temperature = agent.temperature !== undefined && agent.temperature !== ''
+    ? parseFloat(agent.temperature)
+    : null;
+
   // If provider is ollama, use ollama host as baseUrl
   if (provider === 'ollama') {
     return {
@@ -134,6 +141,7 @@ export function getAgentConfig(settings, agentName) {
         model: agent.model || 'qwen2.5:7b',
         baseUrl: agent.baseUrl || ollama.host || 'http://localhost:11434',
         apiKey: 'ollama',
+        temperature,
       },
     };
   }
@@ -144,6 +152,7 @@ export function getAgentConfig(settings, agentName) {
       model: agent.model || global.model || 'gemini-2.0-flash',
       baseUrl: agent.baseUrl || global.baseUrl || '',
       apiKey: agent.apiKey || global.apiKey || '',
+      temperature,
     },
   };
 }

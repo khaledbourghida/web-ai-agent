@@ -10,6 +10,8 @@
 //   4. buildReport()          — structured test report with verdicts
 //   5. identifyRetries()      — decide which failures warrant a retry with adjustments
 
+import { askLLM } from '../server/llmClient.js';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // STAGE 1 — Classify failures into categories
 // ─────────────────────────────────────────────────────────────────────────────
@@ -149,19 +151,10 @@ Return ONLY the JSON array. No markdown, no explanation.`;
 // STAGE 3 — AI call
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function callAI(prompt, config) {
-  const providerId = config.api?.provider || 'gemini';
-  let adapter;
-  try {
-    adapter = (await import(`../api/${providerId}.js`)).default;
-  } catch {
-    throw new Error(`API provider '${providerId}' not found. Check settings.`);
-  }
-
+async function analyzeFailureAI(prompt, config, onLog) {
   const messages = [{ role: 'user', content: prompt }];
   const system = 'You are a QA test failure analyst. Return only valid JSON. No markdown, no explanation.';
-
-  return await adapter.ask(messages, system, null, config);
+  return await askLLM(messages, system, null, config, onLog);
 }
 
 function parseAIResponse(raw) {
@@ -244,7 +237,6 @@ function identifyRetries(report, classifiedFailures, aiVerdicts) {
     if (scenario.status !== 'FAILED') continue;
 
     const aiVerdict = aiVerdicts?.find(v => v.scenarioId === scenario.id);
-    const classified = classifiedFailures.find(f => f.scenarioId === scenario.id);
 
     // Retry conditions:
     // 1. AI explicitly recommends retry
@@ -394,7 +386,7 @@ export async function runVerifier(input, config, onLog) {
   if (prompt) {
     onLog('◈ Verifier: asking AI to diagnose ambiguous failures…');
     try {
-      const raw = await callAI(prompt, config);
+      const raw = await analyzeFailureAI(prompt, config, onLog);
       aiVerdicts = parseAIResponse(raw);
       onLog(`◈ Verifier: AI diagnosed ${aiVerdicts.length} failures`);
     } catch (err) {

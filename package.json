@@ -20,6 +20,7 @@
     "@google/genai": "^1.50.0",
     "@jackchen_me/open-multi-agent": "^1.1.0",
     "@supabase/supabase-js": "^2.99.2",
+    "better-sqlite3": "^12.9.0",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "glob": "^13.0.6",
@@ -29,6 +30,7 @@
     "ws": "^8.19.0"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.0.4",
     "electron": "^35.0.1"
   }
 }

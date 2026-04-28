@@ -1,4 +1,6 @@
 // anthropic.js — Anthropic API Provider via Fetch
+import { retryFetch } from './retryFetch.js';
+
 export default {
   id: 'anthropic',
   name: 'Anthropic (Claude)',
@@ -6,11 +8,12 @@ export default {
   defaultModel: 'claude-3-5-sonnet-latest',
 
   async ask(messages, system, screenshotB64, config) {
-    const { baseUrl, apiKey, model } = config.api;
+    const { baseUrl, apiKey, model, temperature } = config.api;
 
     if (!apiKey) throw new Error("API key not configured for Anthropic. Check your .env file or Settings.");
 
-    const url = `${baseUrl.replace(/\/+$/, '')}/messages`;
+    const finalBaseUrl = baseUrl || 'https://api.anthropic.com/v1';
+    const url = `${finalBaseUrl.replace(/\/+$/, '')}/messages`;
 
     // Anthropic payload format
     const formattedMessages = messages.map((m, i) => {
@@ -37,7 +40,7 @@ export default {
       return { role, content: m.content };
     });
 
-    const res = await fetch(url, {
+    const res = await retryFetch(url, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -50,7 +53,7 @@ export default {
         system: system, // Anthropic puts system prompt at root level
         messages: formattedMessages,
         max_tokens: config.api?.maxOutputTokens || 8192,
-        temperature: 0.1
+        temperature: temperature ?? 0.1
       }),
     });
 

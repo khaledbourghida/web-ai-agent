@@ -20,12 +20,6 @@ export default function Sidebar({ running, currentUrl, onNavigate, onRun, onStop
       promptRef.current?.focus();
       return;
     }
-    if (!selectedFiles || selectedFiles.length === 0) {
-      setShowFileWarning(true);
-      setTimeout(() => setShowFileWarning(false), 4000);
-      return;
-    }
-    setShowFileWarning(false);
     onRun(prompt);
   };
 
@@ -70,14 +64,14 @@ export default function Sidebar({ running, currentUrl, onNavigate, onRun, onStop
       <div className="section">
         <div className="section-label">
           Source Files
-          <span className="badge badge-required">REQUIRED</span>
+          <span className="badge badge-optional" style={{ backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>OPTIONAL</span>
         </div>
         <div className={`files-indicator ${selectedFiles?.length > 0 ? 'has-files' : 'no-files'}`}>
           <FileCheck size={14} />
           <span>
             {selectedFiles?.length > 0
               ? `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} selected`
-              : 'Select page files from the tree →'
+              : 'Auto-scan project (or select files →)'
             }
           </span>
         </div>
@@ -90,14 +84,8 @@ export default function Sidebar({ running, currentUrl, onNavigate, onRun, onStop
             ))}
           </div>
         )}
-        {showFileWarning && (
-          <div className="file-warning">
-            <AlertCircle size={12} />
-            Select at least one page file to analyze
-          </div>
-        )}
         <p className="context-hint" style={{ marginTop: 6 }}>
-          Select the page file(s) where the actions will happen — e.g. <strong>Products.tsx</strong> for "create product"
+          Select specific files to speed up analysis, otherwise the entire project will be auto-scanned.
         </p>
       </div>
 
