@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/banner.png" alt="AgentSpec Banner" width="100%" />
-</p>
-
-<h1 align="center">AgentSpec</h1>
-
-<p align="center">
-  <strong>Multi-Agent, Self-Healing UI Testing Framework — Powered by Local & Cloud LLMs</strong>
+  <img src="docs/banner.svg" alt="Specter Banner" width="100%" />
 </p>
 
 <p align="center">
-  Describe what you want to test in plain English. A pipeline of specialized AI agents will analyze your source code, navigate the browser, write the test, execute it, and self-heal broken selectors — all automatically.
+  <strong>The ghost that watches your app and finds bugs.</strong><br/>
+  <sub>Multi-Agent, Self-Healing UI Testing — Powered by Local & Cloud LLMs</sub>
+</p>
+
+<p align="center">
+  Describe what to test in plain English. A pipeline of AI agents will analyze your source code,<br/>
+  navigate the browser, write the test, execute it, and self-heal broken selectors — automatically.
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 <!-- Replace with your actual demo GIF/video -->
 <!-- ![demo](docs/demo.gif) -->
 
-> **📹 Demo video coming soon** — Open a project → select files → type a prompt → watch the agents work → get a full test report.
+> **📹 Demo video coming soon** — Open a project → select files → type a prompt → watch the agents haunt your UI → get a full test report.
 
 ---
 
@@ -51,13 +51,15 @@
 
 You need something smarter. A system where **specialized agents** each handle what they're best at, where selectors **heal themselves**, and where you can run cheap local models for simple tasks and reserve expensive cloud APIs for the hard ones.
 
+**That's Specter.** It silently watches your app, learns how it works, and catches the bugs you'd miss.
+
 ---
 
 ## ✨ Killer Features
 
 ### 🧠 Self-Healing Selector Memory
 
-Unlike stateless AI wrappers, AgentSpec **learns from every test run**. When a selector fails and gets fixed, the correction is persisted to a local SQLite database.
+Unlike stateless AI wrappers, Specter **learns from every test run**. When a selector fails and gets fixed, the correction is persisted to a local SQLite database.
 
 ```
 Step 3: click → "Add Product" — FAILED
@@ -99,7 +101,7 @@ Tier 3 → Role-based and label-based lookups (getByRole, getByLabel)
 Tier 4 → JavaScript DOM dispatch (last resort)
 ```
 
-This means 95% of steps execute at full Playwright speed with **zero AI overhead**.
+95% of steps execute at full Playwright speed with **zero AI overhead**.
 
 ### 📊 5-Tier Persistent Caching (SQLite)
 
@@ -118,10 +120,10 @@ Every expensive operation is cached. Re-runs on unchanged code are **near-instan
 ## 🏗️ How It Works
 
 <p align="center">
-  <img src="docs/architecture.png" alt="AgentSpec Architecture" width="90%" />
+  <img src="docs/architecture.png" alt="Specter Architecture" width="90%" />
 </p>
 
-AgentSpec runs a **fixed Directed Acyclic Graph (DAG)** of specialized agents — no unpredictable "agent decides what to do next" loops:
+Specter runs a **fixed Directed Acyclic Graph (DAG)** of specialized agents — no unpredictable "agent decides what to do next" loops:
 
 ```
 codeAnalyst → ┬─→ routeNavigator → selectorExpert ─┐
@@ -157,8 +159,8 @@ codeAnalyst → ┬─→ routeNavigator → selectorExpert ─┐
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/khaledbourghida/web-ai-agent.git
-cd web-ai-agent
+git clone https://github.com/khaledbourghida/specter.git
+cd specter
 npm install
 npx playwright install chromium
 ```
@@ -191,7 +193,7 @@ npm start
 npm run server
 ```
 
-Open `http://localhost:3001`, paste your target URL, select your source files, type your prompt, and watch.
+Open `http://localhost:3001`, paste your target URL, select your source files, type your prompt, and let Specter do its thing.
 
 ---
 
@@ -250,7 +252,7 @@ Edit `settings.json` or use the built-in Settings UI to assign different models 
 ## 📁 Project Structure
 
 ```
-web-ai-agent/
+specter/
 ├── agents/                  # The 7 specialized AI agents
 │   ├── coordinator.js       # DAG orchestrator
 │   ├── codeAnalyst.js       # Source code → AppMap (AST + AI)
@@ -301,5 +303,5 @@ Check out the [Issues](../../issues) page or open a PR!
 ---
 
 <p align="center">
-  <sub>Built with Playwright, Electron, and a whole lot of AI agents ⚡</sub>
+  <sub>Built with Playwright, Electron, and a ghost that never sleeps 👻</sub>
 </p>

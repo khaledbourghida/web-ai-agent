@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="ghostGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-width="0.5" stroke-opacity="0.3"/>
+    </pattern>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="250" fill="url(#bg)"/>
+  <rect width="800" height="250" fill="url(#grid)"/>
+
+  <g transform="translate(70, 45)" filter="url(#glow)">
+    <path d="M50,130 C50,40 130,40 130,130 L130,170 C120,160 110,175 100,165 C90,155 80,170 70,160 C60,175 50,160 50,170 Z" fill="url(#ghostGlow)" opacity="0.9"/>
+    
+    <circle cx="75" cy="95" r="9" fill="#020617"/>
+    <circle cx="105" cy="95" r="9" fill="#020617"/>
+    
+    <circle cx="73" cy="93" r="3" fill="#38BDF8"/>
+    <circle cx="103" cy="93" r="3" fill="#38BDF8"/>
+    
+    <path d="M 85,115 L 95,115 M 90,110 L 90,120" stroke="#020617" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <text x="240" y="125" font-family="system-ui, -apple-system, sans-serif" font-size="64" font-weight="900" fill="#F8FAFC" letter-spacing="4">SPECTER</text>
+  <text x="245" y="165" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="400" fill="#94A3B8" letter-spacing="1">The invisible agent that watches your app and hunts bugs.</text>
+
+  <rect x="245" y="185" width="80" height="4" fill="#C084FC" rx="2"/>
+</svg>
