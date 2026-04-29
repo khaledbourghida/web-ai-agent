@@ -3,25 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>The ghost that watches your app and finds bugs.</strong><br/>
-  <sub>Multi-Agent, Self-Healing UI Testing — Powered by Local & Cloud LLMs</sub>
+  <strong>Generate and run self-healing Playwright tests from your source code — using plain English.</strong>
 </p>
 
 <p align="center">
-  Describe what to test in plain English. A pipeline of AI agents will analyze your source code,<br/>
-  navigate the browser, write the test, execute it, and self-heal broken selectors — automatically.
-</p>
-
-<p align="center">
-  <img src="docs/logo.png" alt="Specter Banner" width="50%" />
-</p>
-
-<p align="center">
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-how-it-works">Architecture</a> •
-  <a href="#-killer-features">Features</a> •
-  <a href="#%EF%B8%8F-configuration">Configuration</a> •
-  <a href="#-contributing">Contributing</a>
+  No recording. No brittle selectors. No expensive API calls on every run.<br/>
+  Specter analyzes your code, writes the test, executes it, and fixes broken selectors automatically.
 </p>
 
 <p align="center">
@@ -41,23 +28,51 @@
 
 ---
 
-## 🛑 The Problem
+## 🚀 Quick Start
 
-**Traditional UI testing is broken:**
+### 1. Clone & Install
+
+```bash
+git clone https://github.com/khaledbourghida/specter.git
+cd specter
+npm install
+npx playwright install chromium
+```
+
+### 2. Configure
+
+Create a `.env` file:
+
+```env
+API_PROVIDER=gemini
+API_KEY=your_gemini_api_key
+```
+
+### 3. Run
+
+```bash
+npm start
+```
+
+Open `http://localhost:3001` → paste a URL → select source files → type what to test → hit Run.
+
+That's it. Specter handles the rest.
+
+---
+
+## 🛑 Why Not Just Use Playwright / Cypress / Selenium?
 
 | Approach | What goes wrong |
 |---|---|
 | **Manual Playwright/Cypress** | Selectors break every sprint. Maintenance eats 40%+ of QA time. |
-| **Record & Playback** | Generates brittle, unmaintainable scripts that snap on the first UI change. |
-| **Single-prompt AI** | Dumping the entire DOM into GPT-4 for every click is slow, expensive, and hallucinates selectors. |
+| **Record & Playback** | Generates brittle scripts that snap on the first UI change. |
+| **Single-prompt AI tools** | Dump the entire DOM into GPT-4 for every click — slow, expensive, hallucinates. |
 
-You need something smarter. A system where **specialized agents** each handle what they're best at, where selectors **heal themselves**, and where you can run cheap local models for simple tasks and reserve expensive cloud APIs for the hard ones.
-
-**That's Specter.** It silently watches your app, learns how it works, and catches the bugs you'd miss.
+Specter is different: specialized agents each handle what they're best at, selectors heal themselves from a local SQLite cache, and you can mix cheap local models with cloud APIs per agent.
 
 ---
 
-## ✨ Killer Features
+## ✨ Key Features
 
 ### 🧠 Self-Healing Selector Memory
 
@@ -98,7 +113,7 @@ Step 3: click → "Add Product" — FAILED
 
 ### 🎛️ Bring Your Own Model (BYOM)
 
-Every agent in the pipeline can use a **different LLM provider and model**. Stop burning GPT-4o credits on tasks a local model can handle:
+Every agent can use a **different LLM provider and model**. Run cheap local models for simple tasks and reserve cloud APIs for the hard ones:
 
 ```
 ┌─────────────────────┬─────────────────────────────────────┐
@@ -117,7 +132,7 @@ Every agent in the pipeline can use a **different LLM provider and model**. Stop
 
 ### ⚡ 4-Tier Action Fallbacks
 
-Every browser interaction goes through a hardened fallback chain at **native Playwright speed**. The AI is only involved when everything else fails:
+Every browser interaction goes through a hardened fallback chain at **native Playwright speed**. The AI is only called when everything else fails:
 
 ```
 Tier 1 → Playwright native click/fill (fastest)
@@ -128,9 +143,9 @@ Tier 4 → JavaScript DOM dispatch (last resort)
 
 95% of steps execute at full Playwright speed with **zero AI overhead**.
 
-### 📊 5-Tier Persistent Caching (SQLite)
+### 📊 5-Tier Persistent Caching
 
-Every expensive operation is cached. Re-runs on unchanged code are **near-instant**:
+Every expensive operation is cached in SQLite. Re-runs on unchanged code are **near-instant**:
 
 | Cache Layer | What's Cached | Cache Key |
 |---|---|---|
@@ -148,7 +163,7 @@ Every expensive operation is cached. Re-runs on unchanged code are **near-instan
   <img src="docs/architecture.png" alt="Specter Architecture" width="90%" />
 </p>
 
-Specter runs a **fixed Directed Acyclic Graph (DAG)** of specialized agents — no unpredictable "agent decides what to do next" loops:
+Specter runs a **fixed pipeline** of 7 specialized agents — no unpredictable "agent decides what to do next" loops:
 
 ```
 codeAnalyst → ┬─→ routeNavigator → selectorExpert ─┐
@@ -163,8 +178,8 @@ codeAnalyst → ┬─→ routeNavigator → selectorExpert ─┐
 
 | # | Agent | What it does |
 |---|---|---|
-| 1 | **Code Analyst** | Parses your source code with AST + AI to extract every component, field, button, route, and selector |
-| 2 | **Route Navigator** | Scores routes against your prompt, navigates the browser to the right page, captures a fresh DOM snapshot |
+| 1 | **Code Analyst** | Parses your source code (AST + AI) to extract components, fields, buttons, routes, and selectors |
+| 2 | **Route Navigator** | Scores routes against your prompt, navigates the browser, captures a fresh DOM snapshot |
 | 3 | **Selector Expert** | Maps UI element labels to the best Playwright selectors using the live DOM |
 | 4 | **Scenario Writer** | Generates step-by-step test scenarios from your prompt + the app map |
 | 5 | **Script Writer** | Compiles scenarios into executable Playwright step sequences |
@@ -173,60 +188,11 @@ codeAnalyst → ┬─→ routeNavigator → selectorExpert ─┐
 
 ---
 
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js** 18+
-- **npm** 9+
-- An API key for at least one LLM provider (Gemini free tier works great)
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/khaledbourghida/specter.git
-cd specter
-npm install
-npx playwright install chromium
-```
-
-### 2. Configure
-
-Create a `.env` file in the root:
-
-```env
-# Required — at least one API key
-API_PROVIDER=gemini
-API_KEY=your_gemini_api_key
-
-# Optional — local models
-OLLAMA_HOST=http://localhost:11434
-
-# Optional — fine-tune timeouts (ms)
-TIMEOUT_NAV=15000
-TIMEOUT_ACTION=5000
-TIMEOUT_FALLBACK=3000
-```
-
-### 3. Run
-
-```bash
-# Electron desktop app
-npm start
-
-# Or headless server mode
-npm run server
-```
-
-Open `http://localhost:3001`, paste your target URL, select your source files, type your prompt, and let Specter do its thing.
-
----
-
 ## ⚙️ Configuration
 
 ### Per-Agent Model Routing
 
-Edit `settings.json` or use the built-in Settings UI to assign different models to different agents:
+Edit `settings.json` or use the built-in Settings UI:
 
 ```json
 {
@@ -279,7 +245,7 @@ Edit `settings.json` or use the built-in Settings UI to assign different models 
 ```
 specter/
 ├── agents/                  # The 7 specialized AI agents
-│   ├── coordinator.js       # DAG orchestrator
+│   ├── coordinator.js       # Pipeline orchestrator
 │   ├── codeAnalyst.js       # Source code → AppMap (AST + AI)
 │   ├── routeNavigator.js    # Prompt → route → navigate
 │   ├── selectorExpert.js    # DOM → selector dictionary
@@ -311,11 +277,11 @@ specter/
 
 We're actively building and would love contributions! Here are some high-impact areas:
 
-- 🏗️ **Pipeline Configuration** — Make the agent DAG configurable via JSON instead of hardcoded
-- ♿ **Accessibility Agent** — Add a new agent node that checks WCAG compliance during test runs
-- 📊 **Dashboard** — Build a React frontend to visualize cached selectors, test history, and agent performance
-- 🧪 **More Frameworks** — Extend the Code Analyst to support Vue, Svelte, and Angular patterns
-- 📝 **Test Export** — Export generated tests as standalone `.spec.ts` files for CI integration
+- 🏗️ **Pipeline Configuration** — Make the agent pipeline configurable via JSON instead of hardcoded
+- ♿ **Accessibility Agent** — Add a new agent that checks WCAG compliance during test runs
+- 📊 **Dashboard** — Visualize cached selectors, test history, and agent performance
+- 🧪 **More Frameworks** — Extend the Code Analyst to support Vue, Svelte, and Angular
+- 📝 **Test Export** — Export generated tests as standalone `.spec.ts` files for CI
 
 Check out the [Issues](../../issues) page or open a PR!
 
