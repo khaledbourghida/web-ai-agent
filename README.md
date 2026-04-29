@@ -54,7 +54,7 @@ API_KEY=your_gemini_api_key
 npm start
 ```
 
-Open `http://localhost:3001` → paste a URL → select source files → type what to test → hit Run.
+Open `the app` → paste a URL → select source files → type what to test → hit Run.
 
 That's it. Specter handles the rest.
 
