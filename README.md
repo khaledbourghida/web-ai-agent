@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/logo.png" alt="Specter Banner" width="50%" />
+</p>
+
+<p align="center">
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-how-it-works">Architecture</a> •
   <a href="#-killer-features">Features</a> •
