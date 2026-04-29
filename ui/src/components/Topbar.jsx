@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bot, Zap, Settings, Bug } from 'lucide-react';
+import logoPng from '../assets/logo.png';
 
 export default function Topbar({ status, stepCount, running, onOpenSettings, onDebugAnalyst }) {
   const statusLabels = {
@@ -12,11 +13,9 @@ export default function Topbar({ status, stepCount, running, onOpenSettings, onD
   return (
     <header className="topbar">
       <div className="logo">
-        <div className="logo-icon">
-          <Bot size={15} />
-        </div>
+        <img src={logoPng} alt="Specter Logo" style={{ width: 36, height: 36, marginRight: 8, filter: 'drop-shadow(0 0 8px rgba(192, 132, 252, 0.4))' }} />
         <span className="logo-text">
-          AI<span>·</span>AGENT
+          SPECTER
         </span>
       </div>
 

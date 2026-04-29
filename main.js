@@ -14,7 +14,6 @@ import { getBrowserForSession, closeBrowserForSession, cleanupAllSessions, getPa
 import { runPipeline } from './agents/coordinator.js';
 import { loadSettings, saveSettings, getAvailableProviders, getAgentConfig, AGENT_NAMES } from './server/settings.js';
 import { getDirectoryTree } from './server/files.js';
-import { runDebugAnalyst } from './tests/debug-analyst.js';
 import { validateProviderConfig } from './server/llmClient.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -114,41 +113,6 @@ function startServer() {
         stopRequested = true;
       }
 
-      if (msg.type === 'debug_analyst') {
-        try {
-          const projectRoot = msg.workspaceRoot || process.cwd();
-          const settings = await loadSettings();
-          const config = getAgentConfig(settings, 'codeAnalyst');
-
-          const onLog = (message) => {
-            ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message }));
-          };
-
-          ws.send(JSON.stringify({ type: 'pipeline_start', goal: 'Debug Analyst explicitly running' }));
-
-          const fileContents = [];
-          for (const filePath of (msg.selectedFiles || [])) {
-            try {
-              const fs = await import('fs/promises');
-              const content = await fs.readFile(filePath, 'utf-8');
-              const relativePath = msg.workspaceRoot
-                ? filePath.replace(msg.workspaceRoot, '').replace(/^[\\/]/, '')
-                : filePath.split(/[\\/]/).pop();
-              fileContents.push({ filePath, relativePath, content });
-            } catch (err) { }
-          }
-
-          ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message: `Running full debug execution on: ${projectRoot}` }));
-
-          await runDebugAnalyst(projectRoot, config, onLog, fileContents);
-
-          ws.send(JSON.stringify({ type: 'pipeline_done' }));
-        } catch (err) {
-          ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message: `Debug failed: ${err.message}` }));
-          ws.send(JSON.stringify({ type: 'pipeline_done' }));
-        }
-      }
-
       if (msg.type === 'close') {
         await closeBrowserForSession(sessionId);
         ws.send(JSON.stringify({ type: 'browser_closed' }));
@@ -208,7 +172,8 @@ function createWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    title: 'AI Browser Agent',
+    title: 'Specter',
+    icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#08090b',
     autoHideMenuBar: true,
     webPreferences: {

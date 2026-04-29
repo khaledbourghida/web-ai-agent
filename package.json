@@ -6,13 +6,31 @@
     "start": "electron .",
     "dev": "electron .",
     "build:ui": "cd ui && npm run build",
-    "server": "nodemon server/index.js"
+    "server": "nodemon server/index.js",
+    "build": "electron-builder --win"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "AI Browser Agent - Electron App",
   "type": "module",
+  "build": {
+    "appId": "com.specter.app",
+    "productName": "Specter",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "files": [
+      "**/*",
+      "!ui/node_modules",
+      "!codeAnalyst_output",
+      "!.ai-agent-cache"
+    ]
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",
     "@babel/parser": "^7.29.2",
@@ -31,6 +49,7 @@
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.4",
-    "electron": "^35.0.1"
+    "electron": "^35.0.1",
+    "electron-builder": "^26.8.1"
   }
 }

@@ -241,10 +241,6 @@ export function useWebSocket() {
     send({ type: 'close' });
   }, [send]);
 
-  const debugAnalyst = useCallback(() => {
-    addLog('info', '🔍', 'Running debug analyst...');
-    send({ type: 'debug_analyst', workspaceRoot, selectedFiles });
-  }, [send, addLog, workspaceRoot, selectedFiles]);
 
   const saveSettingsWs = useCallback((newSettings) => {
     setSaving(true);
@@ -298,7 +294,5 @@ export function useWebSocket() {
     toggleFile,
     // Agent activity
     agentActivity,
-    // Debug
-    debugAnalyst,
   };
 }

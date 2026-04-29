@@ -61,7 +61,30 @@ You need something smarter. A system where **specialized agents** each handle wh
 
 ### 🧠 Self-Healing Selector Memory
 
-Unlike stateless AI wrappers, Specter **learns from every test run**. When a selector fails and gets fixed, the correction is persisted to a local SQLite database.
+Traditional AI testing tools send the entire DOM to an expensive LLM every single time a test runs. **Specter doesn't.**
+
+We built a multi-tier caching system using SQLite (`better-sqlite3`). Specter learns which selectors are stable and relies on local memory before ever making an API call. Bad selectors decay in confidence, while successful ones are prioritized.
+
+```mermaid
+graph TD
+    A[Playwright Attempts Native Click] --> B{Selector Broken?}
+    B -- No --> C[Continue Pipeline]
+
+    B -- Yes --> D[Query SQLite learned_selectors]
+
+    D --> E{Cache Hit &<br>Confidence > 0.3?}
+
+    E -- Yes --> F[Use Cached Fallback Selector]
+    F --> G[Execute Action & Update Hit Count]
+
+    E -- No --> H[Capture Fresh DOM & Screenshot]
+    H --> I((Call LLM: SelectorExpert))
+    I --> J[AI Discovers New Selector]
+    J --> K[(Save New Selector to SQLite)]
+    K --> G
+```
+
+Here's what it looks like in action:
 
 ```
 Step 3: click → "Add Product" — FAILED

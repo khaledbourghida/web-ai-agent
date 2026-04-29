@@ -36,8 +36,6 @@ export default function App() {
     toggleFile,
     // Agent activity
     agentActivity,
-    // Debug
-    debugAnalyst,
   } = useWebSocket();
 
   const handleOpenSettings = () => {
@@ -56,7 +54,7 @@ export default function App() {
         stepCount={stepCount}
         running={running}
         onOpenSettings={handleOpenSettings}
-        onDebugAnalyst={debugAnalyst}
+        onDebugAnalyst={() => console.log('Debug Analyst clicked')}
       />
       <div className="app-main">
         <Sidebar

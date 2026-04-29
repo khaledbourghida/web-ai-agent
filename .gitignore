@@ -6,3 +6,4 @@ settings.json
 .vscode
 /ui/node_modules
 .ai-agent-cache
+/dist
