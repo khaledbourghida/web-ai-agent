@@ -33,9 +33,7 @@
 ## 🎬 Demo
 
 <!-- Replace with your actual demo GIF/video -->
-<!-- ![demo](docs/demo.gif) -->
-
-> **📹 Demo video coming soon** — Open a project → select files → type a prompt → watch the agents haunt your UI → get a full test report.
+![demo](docs/demo.gif)
 
 ---
 
