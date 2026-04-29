@@ -76,7 +76,15 @@ async function getInputValue(page, selector) {
   }
 }
 
-async function executeStep(page, step, selectorDict) {
+async function executeStep(page, step, selectorDict, timeouts = {}) {
+  const t = {
+    navigation: 15000,
+    action: 5000,
+    fallback: 3000,
+    networkIdle: 5000,
+    ...timeouts,
+  };
+
   const resolveSelector = (target) => {
     if (selectorDict[target]) return selectorDict[target];
 
@@ -105,9 +113,9 @@ async function executeStep(page, step, selectorDict) {
         const currentUrl = new URL(page.url());
         url = `${currentUrl.origin}/${url}`;
       }
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: t.navigation });
       try {
-        await page.waitForLoadState('networkidle', { timeout: 5000 });
+        await page.waitForLoadState('networkidle', { timeout: t.networkIdle });
       } catch { }
       await page.waitForTimeout(500);
       break;
@@ -115,7 +123,7 @@ async function executeStep(page, step, selectorDict) {
 
     case 'click': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'click', selector });
+      await executeAction(page, { action: 'click', selector }, t);
       break;
     }
 
@@ -124,7 +132,7 @@ async function executeStep(page, step, selectorDict) {
       const targetValue = step.value || '';
 
       try {
-        await executeAction(page, { action: 'fill', selector, value: targetValue });
+        await executeAction(page, { action: 'fill', selector, value: targetValue }, t);
         const val1 = await getInputValue(page, selector);
         if (val1 === null || val1 === targetValue) break;
       } catch { }
@@ -192,30 +200,30 @@ async function executeStep(page, step, selectorDict) {
 
     case 'clear': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'fill', selector, value: '' });
+      await executeAction(page, { action: 'fill', selector, value: '' }, t);
       break;
     }
 
     case 'select': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'select', selector, value: step.value || '' });
+      await executeAction(page, { action: 'select', selector, value: step.value || '' }, t);
       break;
     }
 
     case 'hover': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'hover', selector });
+      await executeAction(page, { action: 'hover', selector }, t);
       break;
     }
 
     case 'pressKey': {
-      await executeAction(page, { action: 'pressKey', key: step.value || step.target });
+      await executeAction(page, { action: 'pressKey', key: step.value || step.target }, t);
       break;
     }
 
     case 'scroll': {
       const selector = resolveSelector(step.target);
-      await executeAction(page, { action: 'scroll', selector, y: step.value || 300 });
+      await executeAction(page, { action: 'scroll', selector, y: step.value || 300 }, t);
       break;
     }
 
@@ -230,12 +238,12 @@ async function executeStep(page, step, selectorDict) {
       const dictSel = selectorDict[target];
       if (dictSel) {
         const el = page.locator(dictSel);
-        await el.waitFor({ state: 'visible', timeout: 5000 });
+        await el.waitFor({ state: 'visible', timeout: t.action });
         break;
       }
 
       const textEl = page.getByText(target, { exact: false });
-      await textEl.first().waitFor({ state: 'visible', timeout: 5000 });
+      await textEl.first().waitFor({ state: 'visible', timeout: t.action });
       break;
     }
 
@@ -259,8 +267,14 @@ async function captureFailure(page) {
   return { screenshot, domSnapshot };
 }
 
-
-async function executeScenario(page, scenario, selectorDict, onLog) {
+async function executeScenario(page, scenario, selectorDict, onLog, timeouts = {}) {
+  const t = {
+    navigation: 15000,
+    action: 5000,
+    fallback: 3000,
+    networkIdle: 5000,
+    ...timeouts,
+  };
   const stepResults = [];
   let passed = true;
   let failedAtStep = null;
@@ -274,7 +288,7 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
     let succeeded = false;
 
     try {
-      await executeStep(page, step, selectorDict);
+      await executeStep(page, step, selectorDict, t);
       succeeded = true;
       stepResults.push({
         stepNumber: step.stepNumber,
@@ -301,7 +315,7 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
             value: step.value || '',
             url: step.value || step.target,
             key: step.value || step.target,
-          });
+          }, t);
 
           succeeded = true;
           fixesApplied++;
@@ -343,7 +357,7 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
             value: step.value || '',
             url: step.value || step.target,
             key: step.value || step.target,
-          });
+          }, t);
 
           succeeded = true;
           fixesApplied++;
@@ -371,7 +385,7 @@ async function executeScenario(page, scenario, selectorDict, onLog) {
     if (succeeded) {
       if (['click', 'select', 'navigate'].includes(step.action)) {
         try {
-          await page.waitForLoadState('networkidle', { timeout: 3000 });
+          await page.waitForLoadState('networkidle', { timeout: t.networkIdle });
         } catch { }
         await page.waitForTimeout(500);
 
@@ -459,17 +473,9 @@ function assembleResults(scenarioResults, monitors) {
   };
 }
 
-/**
- * @param {object}   input
- * @param {array}    input.scenarios    
- * @param {object}   input.selectorDict 
- * @param {object}   input.page         
- * @param {object}   config            
- * @param {function} onLog              
- * @returns {Promise<{ scenarios: array, summary: object, consoleErrors: array, networkErrors: array, httpErrors: array }>}
- */
 export async function runBrowserExecutor(input, config, onLog) {
   const { scenarios = [], selectorDict = {}, page } = input;
+  const timeouts = config?.timeouts || {};
 
   if (!page) {
     throw new Error('Browser Executor: no page object provided — browser must be open');
@@ -498,7 +504,7 @@ export async function runBrowserExecutor(input, config, onLog) {
       const icon = sc.priority === 'critical' ? '🔴' : sc.priority === 'high' ? '🟠' : '🟢';
       onLog(`\n   ${icon} [${i + 1}/${scenarios.length}] ${sc.id}: ${sc.name}`);
 
-      const result = await executeScenario(page, sc, selectorDict, onLog);
+      const result = await executeScenario(page, sc, selectorDict, onLog, timeouts);
       scenarioResults.push(result);
 
       const status = result.passed ? '✅ PASSED' : '❌ FAILED';

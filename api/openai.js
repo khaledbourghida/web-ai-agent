@@ -15,22 +15,21 @@ export default {
     const finalBaseUrl = baseUrl || 'https://api.openai.com/v1';
     const url = `${finalBaseUrl.replace(/\/+$/, '')}/chat/completions`;
 
-    // OpenAI payload format
     const formattedMessages = [
       { role: "system", content: system }
     ];
 
     messages.forEach((m, i) => {
       const isLastUser = m.role === "user" && i === messages.length - 1;
-      
+
       if (isLastUser && screenshotB64) {
         formattedMessages.push({
           role: "user",
           content: [
             { type: "text", text: m.content },
-            { 
-              type: "image_url", 
-              image_url: { url: `data:image/jpeg;base64,${screenshotB64}` } 
+            {
+              type: "image_url",
+              image_url: { url: `data:image/jpeg;base64,${screenshotB64}` }
             }
           ]
         });
@@ -41,7 +40,7 @@ export default {
 
     const res = await retryFetch(url, {
       method: "POST",
-      headers: { 
+      headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`
       },
@@ -67,7 +66,7 @@ export default {
 
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content;
-    
+
     if (!text) throw new Error("OpenAI returned an empty response");
 
     return text.trim();

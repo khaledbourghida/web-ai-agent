@@ -1,19 +1,21 @@
+
 import Database from 'better-sqlite3';
 import path from 'path';
 import crypto from 'crypto';
 import fs from 'fs';
 
-const DB_PATH = path.join(process.cwd(), 'codeAnalyst_output', 'cache.db');
+const cacheDir = process.env.AGENT_CACHE_DIR || '.ai-agent-cache';
+const DB_PATH = path.join(process.cwd(), cacheDir, 'cache.db');
 let db;
 
 function getDb() {
   if (!db) {
-    // Ensure the directory exists
+
     const dir = path.dirname(DB_PATH);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    
+
     db = new Database(DB_PATH);
     db.pragma('journal_mode = WAL');
     initTables();
@@ -101,8 +103,6 @@ function initTables() {
   `);
 }
 
-// ── Tier 2: LLM Response Cache ──────────────────────────────────────────────
-
 export function hashPrompt(provider, model, prompt) {
   return crypto.createHash('sha256')
     .update(`${provider}:${model}:${prompt}`)
@@ -113,7 +113,7 @@ export function getCachedLLM(cacheKey) {
   const row = getDb().prepare(
     'SELECT response, input_tokens, output_tokens FROM llm_cache WHERE cache_key = ?'
   ).get(cacheKey);
-  
+
   if (row) {
     getDb().prepare('UPDATE llm_cache SET hit_count = hit_count + 1 WHERE cache_key = ?')
       .run(cacheKey);
@@ -124,13 +124,11 @@ export function getCachedLLM(cacheKey) {
 
 export function setCachedLLM(cacheKey, provider, model, promptHash, response, inputTokens = 0, outputTokens = 0) {
   getDb().prepare(`
-    INSERT OR REPLACE INTO llm_cache 
+    INSERT OR REPLACE INTO llm_cache
     (cache_key, provider, model, prompt_hash, response, input_tokens, output_tokens)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(cacheKey, provider, model, promptHash, response, inputTokens, outputTokens);
 }
-
-// ── Tier 3: AppMap Cache ────────────────────────────────────────────────────
 
 export function hashFiles(fileContents) {
   const hash = crypto.createHash('md5');
@@ -149,7 +147,7 @@ export function getCachedAppMap(filesHash) {
 
 export function setCachedAppMap(filesHash, appMap, formatted) {
   getDb().prepare(`
-    INSERT OR REPLACE INTO appmap_cache 
+    INSERT OR REPLACE INTO appmap_cache
     (files_hash, appmap_json, formatted, component_count, field_count, action_count)
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(filesHash, JSON.stringify(appMap), formatted,
@@ -158,8 +156,6 @@ export function setCachedAppMap(filesHash, appMap, formatted) {
     appMap?.components?.reduce((s,c) => s + (c.actions?.length||0), 0) || 0
   );
 }
-
-// ── Tier 3: AST Cache ───────────────────────────────────────────────────────
 
 export function getCachedAST(contentHash) {
   const row = getDb().prepare('SELECT ast_json FROM ast_cache WHERE content_hash = ?').get(contentHash);
@@ -171,11 +167,9 @@ export function setCachedAST(contentHash, astResult) {
     .run(contentHash, JSON.stringify(astResult));
 }
 
-// ── Tier 3: Scenario Cache ──────────────────────────────────────────────────
-
 export function hashDOM(domSnapshot) {
   if (!domSnapshot?.elements) return 'no-dom';
-  const sig = domSnapshot.elements.map(e => 
+  const sig = domSnapshot.elements.map(e =>
     `${e.tag}:${e.role}:${e.selector}:${e.text?.slice(0,20)}:${e.placeholder?.slice(0,20)}`
   ).join('|');
   return crypto.createHash('sha256').update(domSnapshot.url || '').update(sig).digest('hex');
@@ -191,34 +185,30 @@ export function getCachedScenario(domHash, promptHash) {
 
 export function setCachedScenario(domHash, promptHash, appmapHash, scenarios, testSuite) {
   getDb().prepare(`
-    INSERT OR REPLACE INTO scenario_cache 
+    INSERT OR REPLACE INTO scenario_cache
     (dom_hash, prompt_hash, appmap_hash, scenarios_json, test_suite_json)
     VALUES (?, ?, ?, ?, ?)
   `).run(domHash, promptHash, appmapHash, JSON.stringify(scenarios), JSON.stringify(testSuite));
 }
 
-// ── Tier 3: Selector Cache ──────────────────────────────────────────────────
-
 export function getCachedSelectorDict(domHash, appmapHash) {
   const row = getDb().prepare(
     'SELECT selector_dict_json, unresolved_json FROM selector_cache WHERE dom_hash = ? AND appmap_hash = ?'
   ).get(domHash, appmapHash);
-  if (row) return { 
-    selectors: JSON.parse(row.selector_dict_json), 
-    unresolved: JSON.parse(row.unresolved_json || '[]') 
+  if (row) return {
+    selectors: JSON.parse(row.selector_dict_json),
+    unresolved: JSON.parse(row.unresolved_json || '[]')
   };
   return null;
 }
 
 export function setCachedSelectorDict(domHash, appmapHash, selectors, unresolved) {
   getDb().prepare(`
-    INSERT OR REPLACE INTO selector_cache 
+    INSERT OR REPLACE INTO selector_cache
     (dom_hash, appmap_hash, selector_dict_json, unresolved_json)
     VALUES (?, ?, ?, ?)
   `).run(domHash, appmapHash, JSON.stringify(selectors), JSON.stringify(unresolved));
 }
-
-// ── Tier 3: Script Cache ────────────────────────────────────────────────────
 
 export function hashObject(obj) {
   return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
@@ -234,26 +224,24 @@ export function getCachedScript(scenarioHash, selectorHash) {
 
 export function setCachedScript(scenarioHash, selectorHash, scripts) {
   getDb().prepare(`
-    INSERT OR REPLACE INTO script_cache 
+    INSERT OR REPLACE INTO script_cache
     (scenario_hash, selector_hash, scripts_json)
     VALUES (?, ?, ?)
   `).run(scenarioHash, selectorHash, JSON.stringify(scripts));
 }
 
-// ── Tier 4: Self-Learning (stepFixer memory) ────────────────────────────────
-
 export function getLearnedSelector(pageUrl, originalTarget, actionType) {
   if (!pageUrl) return null;
-  const pattern = pageUrl.replace(/https?:\/\/[^/]+/, ''); // Strip origin
+  const pattern = pageUrl.replace(/https?:\/\/[^/]+/, '');
   const row = getDb().prepare(`
-    SELECT corrected_selector, corrected_target, confidence, hit_count 
-    FROM learned_selectors 
+    SELECT corrected_selector, corrected_target, confidence, hit_count
+    FROM learned_selectors
     WHERE page_url_pattern = ? AND original_target = ? AND action_type = ?
   `).get(pattern, originalTarget, actionType);
-  
+
   if (row && row.confidence > 0.3) {
     getDb().prepare(`
-      UPDATE learned_selectors 
+      UPDATE learned_selectors
       SET hit_count = hit_count + 1, last_used = unixepoch()
       WHERE page_url_pattern = ? AND original_target = ? AND action_type = ?
     `).run(pattern, originalTarget, actionType);
@@ -266,11 +254,11 @@ export function saveLearnedSelector(pageUrl, originalTarget, actionType, correct
   if (!pageUrl) return;
   const pattern = pageUrl.replace(/https?:\/\/[^/]+/, '');
   getDb().prepare(`
-    INSERT INTO learned_selectors 
+    INSERT INTO learned_selectors
     (page_url_pattern, original_target, action_type, corrected_selector, corrected_target)
     VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(page_url_pattern, original_target, action_type) 
-    DO UPDATE SET 
+    ON CONFLICT(page_url_pattern, original_target, action_type)
+    DO UPDATE SET
       corrected_selector = excluded.corrected_selector,
       corrected_target = excluded.corrected_target,
       confidence = MIN(1.0, learned_selectors.confidence + 0.1),
@@ -279,11 +267,10 @@ export function saveLearnedSelector(pageUrl, originalTarget, actionType, correct
   `).run(pattern, originalTarget, actionType, correctedSelector, correctedTarget);
 }
 
-// Decay confidence for stale corrections
 export function decayLearnedSelectors() {
   getDb().prepare(`
-    UPDATE learned_selectors 
-    SET confidence = confidence * 0.95 
+    UPDATE learned_selectors
+    SET confidence = confidence * 0.95
     WHERE last_used < unixepoch() - 2592000
-  `).run(); // 30 days
+  `).run();
 }

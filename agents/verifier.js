@@ -12,10 +12,6 @@
 
 import { askLLM } from '../server/llmClient.js';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 1 — Classify failures into categories
-// ─────────────────────────────────────────────────────────────────────────────
-
 const FAILURE_PATTERNS = [
   { pattern: /not found|no element|cannot find/i, category: 'selector', suggestion: 'Selector may have changed — re-run selectorExpert' },
   { pattern: /timeout|timed out|waiting for/i, category: 'timing', suggestion: 'Add longer wait or check if element loads asynchronously' },
@@ -67,12 +63,8 @@ function classifyFailures(executionResults) {
   return classified;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 2 — Build AI verification prompt for ambiguous failures
-// ─────────────────────────────────────────────────────────────────────────────
-
 function buildVerificationPrompt(classifiedFailures, executionResults) {
-  // Only send ambiguous/unknown failures to AI
+
   const needsAI = classifiedFailures.filter(
     f => f.failureCategory === 'unknown' || f.failureCategory === 'assertion'
   );
@@ -87,7 +79,6 @@ function buildVerificationPrompt(classifiedFailures, executionResults) {
       `  Category: ${f.failureCategory}`,
     ];
 
-    // Include DOM context if available
     if (f.hasDomSnapshot) {
       const scenario = executionResults.scenarios.find(s => s.id === f.scenarioId);
       if (scenario?.failureDom?.elements) {
@@ -102,7 +93,6 @@ function buildVerificationPrompt(classifiedFailures, executionResults) {
     return lines.join('\n');
   }).join('\n\n');
 
-  // Console/network context
   const consoleBlock = executionResults.consoleErrors.length > 0
     ? `\nConsole errors during execution:\n${executionResults.consoleErrors.map(e => `  [${e.type}] ${e.text}`).join('\n')}`
     : '';
@@ -147,10 +137,6 @@ Return a JSON array:
 Return ONLY the JSON array. No markdown, no explanation.`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 3 — AI call
-// ─────────────────────────────────────────────────────────────────────────────
-
 async function analyzeFailureAI(prompt, config, onLog) {
   const messages = [{ role: 'user', content: prompt }];
   const system = 'You are a QA test failure analyst. Return only valid JSON. No markdown, no explanation.';
@@ -166,14 +152,9 @@ function parseAIResponse(raw) {
   return JSON.parse(clean);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 4 — Build the final test report
-// ─────────────────────────────────────────────────────────────────────────────
-
 function buildReport(executionResults, classifiedFailures, aiVerdicts) {
   const now = new Date().toISOString();
 
-  // Map AI verdicts by scenario ID for easy lookup
   const verdictMap = new Map();
   if (aiVerdicts?.length) {
     for (const v of aiVerdicts) {
@@ -181,7 +162,6 @@ function buildReport(executionResults, classifiedFailures, aiVerdicts) {
     }
   }
 
-  // Build per-scenario report entries
   const scenarioReports = executionResults.scenarios.map(scenario => {
     const entry = {
       id: scenario.id,
@@ -208,7 +188,6 @@ function buildReport(executionResults, classifiedFailures, aiVerdicts) {
     return entry;
   });
 
-  // Summary stats by verdict type
   const verdictCounts = {};
   for (const sr of scenarioReports) {
     if (sr.status === 'FAILED' && sr.failureCategory) {
@@ -226,10 +205,6 @@ function buildReport(executionResults, classifiedFailures, aiVerdicts) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 5 — Identify scenarios that should be retried
-// ─────────────────────────────────────────────────────────────────────────────
-
 function identifyRetries(report, classifiedFailures, aiVerdicts) {
   const retries = [];
 
@@ -238,10 +213,6 @@ function identifyRetries(report, classifiedFailures, aiVerdicts) {
 
     const aiVerdict = aiVerdicts?.find(v => v.scenarioId === scenario.id);
 
-    // Retry conditions:
-    // 1. AI explicitly recommends retry
-    // 2. Failure is timing-related (may pass on retry)
-    // 3. Failure is selector-related (selectorExpert should re-run first)
     const shouldRetry =
       aiVerdict?.retryRecommended ||
       scenario.failureCategory === 'timing' ||
@@ -265,10 +236,6 @@ function identifyRetries(report, classifiedFailures, aiVerdicts) {
   return retries;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Format report as readable text
-// ─────────────────────────────────────────────────────────────────────────────
-
 function formatReportText(report, retries) {
   const lines = [
     '╔══════════════════════════════════════════════════════════════╗',
@@ -283,7 +250,6 @@ function formatReportText(report, retries) {
     '',
   ];
 
-  // Verdict breakdown
   if (Object.keys(report.verdictBreakdown).length > 0) {
     lines.push('  Failure Breakdown:');
     for (const [verdict, count] of Object.entries(report.verdictBreakdown)) {
@@ -292,7 +258,6 @@ function formatReportText(report, retries) {
     lines.push('');
   }
 
-  // Per-scenario details
   lines.push('──────────────────────────────────────────────────────────────');
   lines.push('  SCENARIO RESULTS');
   lines.push('──────────────────────────────────────────────────────────────');
@@ -312,7 +277,6 @@ function formatReportText(report, retries) {
     }
   }
 
-  // Retries
   if (retries.length > 0) {
     lines.push('\n──────────────────────────────────────────────────────────────');
     lines.push('  RETRY RECOMMENDATIONS');
@@ -324,7 +288,6 @@ function formatReportText(report, retries) {
     }
   }
 
-  // Console/HTTP errors
   if (report.consoleErrors.length > 0) {
     lines.push('\n──────────────────────────────────────────────────────────────');
     lines.push('  CONSOLE ERRORS');
@@ -347,17 +310,6 @@ function formatReportText(report, retries) {
   return lines.join('\n');
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * @param {object}   input
- * @param {object}   input.executionResults — from browserExecutor
- * @param {object}   config                — settings object (api provider, keys, etc.)
- * @param {function} onLog                 — (string) => void
- * @returns {Promise<{ report: object, reportText: string, retries: array }>}
- */
 export async function runVerifier(input, config, onLog) {
   const { executionResults } = input;
 
@@ -369,7 +321,6 @@ export async function runVerifier(input, config, onLog) {
   const { passed, failed, total } = executionResults.summary;
   onLog(`◈ Verifier: analyzing ${total} scenario results (${passed} passed, ${failed} failed)`);
 
-  // Stage 1 — Classify failures
   const classifiedFailures = classifyFailures(executionResults);
 
   if (classifiedFailures.length > 0) {
@@ -379,7 +330,6 @@ export async function runVerifier(input, config, onLog) {
     }
   }
 
-  // Stage 2+3 — AI analysis (only for ambiguous failures)
   let aiVerdicts = [];
   const prompt = buildVerificationPrompt(classifiedFailures, executionResults);
 
@@ -394,16 +344,12 @@ export async function runVerifier(input, config, onLog) {
     }
   }
 
-  // Stage 4 — Build report
   const report = buildReport(executionResults, classifiedFailures, aiVerdicts);
 
-  // Stage 5 — Identify retries
   const retries = identifyRetries(report, classifiedFailures, aiVerdicts);
 
-  // Format readable report
   const reportText = formatReportText(report, retries);
 
-  // Log the summary
   onLog(`\n${reportText}`);
 
   if (retries.length > 0) {

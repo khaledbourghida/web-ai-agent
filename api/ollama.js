@@ -12,7 +12,6 @@ export default {
     const { baseUrl, model, temperature } = config.api;
     const host = (baseUrl || 'http://localhost:11434').replace(/\/+$/, '');
 
-    // Ollama exposes an OpenAI-compatible endpoint
     const url = `${host}/v1/chat/completions`;
 
     const formattedMessages = [
@@ -23,7 +22,7 @@ export default {
       const isLastUser = m.role === 'user' && i === messages.length - 1;
 
       if (isLastUser && screenshotB64) {
-        // Ollama vision models accept images in OpenAI format
+
         formattedMessages.push({
           role: 'user',
           content: [
@@ -46,13 +45,10 @@ export default {
       stream: false,
     };
 
-    // Only add response_format for models that support it
-    // Some Ollama models (qwen2.5, llama3.1) support JSON mode
     if (config.api?.maxOutputTokens) {
       payload.max_tokens = config.api.maxOutputTokens;
     }
 
-    // Add JSON format hint — Ollama supports this for compatible models
     payload.format = 'json';
 
     let res;
@@ -61,7 +57,7 @@ export default {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(120000), // 2 min timeout for local inference
+        signal: AbortSignal.timeout(120000),
       });
     } catch (err) {
       if (err.name === 'TimeoutError') {

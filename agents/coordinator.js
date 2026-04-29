@@ -21,7 +21,7 @@ import { runVerifier } from './verifier.js';
 import { createAgentLogger, sendPipelineEvent } from './agentLogger.js';
 import { getAgentConfig } from '../server/settings.js';
 import { getPageSnapshot } from '../server/browser.js';
-import { 
+import {
   hashFiles, getCachedAppMap, setCachedAppMap,
   hashDOM, getCachedScenario, setCachedScenario,
   getCachedSelectorDict, setCachedSelectorDict,
@@ -29,17 +29,9 @@ import {
   decayLearnedSelectors
 } from '../server/cache.js';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AppMap hash helper
-// ─────────────────────────────────────────────────────────────────────────────
-
 function computeFileHash(fileContents) {
   return hashFiles(fileContents);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Pipeline context — shared state across agent tasks
-// ─────────────────────────────────────────────────────────────────────────────
 
 function createPipelineContext() {
   return {
@@ -57,10 +49,6 @@ function createPipelineContext() {
     retries: [],
   };
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
 
 export async function runPipeline(options) {
   const { userPrompt, filePaths, fileContents, workspaceRoot, domSnapshot, page, config, ws } = options;
@@ -80,8 +68,7 @@ export async function runPipeline(options) {
   sendPipelineEvent(ws, 'pipeline_start', { goal: userPrompt });
   const coordinatorLog = createAgentLogger('Coordinator', ws, 0);
   coordinatorLog.started('Pipeline starting');
-  
-  // Run maintenance once
+
   try {
     decayLearnedSelectors();
   } catch (err) {
@@ -89,12 +76,11 @@ export async function runPipeline(options) {
   }
 
   try {
-    // ── STAGE 1: Analyze Source Code (with cache) ──────────────────────────
+
     const logAnalyst = createAgentLogger('Code Analyst', ws, 1);
     logAnalyst.started();
     const projectRoot = workspaceRoot || (filePaths.length ? path.dirname(filePaths[0]) : process.cwd());
 
-    // Check cache
     const fileHash = computeFileHash(fileContents);
     const cachedAppMap = fileHash ? getCachedAppMap(fileHash) : null;
 
@@ -108,7 +94,6 @@ export async function runPipeline(options) {
       logAnalyst.done(`Extracted ${ctx.appMap?.components?.length || 0} components`);
     }
 
-    // ── STAGE 2: Route Navigator (Navigates to the correct page) ───────────
     const logNavigator = createAgentLogger('Route Navigator', ws, 2);
     logNavigator.started();
 
@@ -116,9 +101,9 @@ export async function runPipeline(options) {
       appMap: ctx.appMap,
       userPrompt,
       page,
+      config: { timeouts: config.timeouts },
     }, logNavigator);
 
-    // Process routeNavigator results
     ctx.routePlan = navResult.routePlan;
     ctx.relevantFiles = navResult.relevantFiles;
     ctx.primaryRoute = navResult.primaryRoute;
@@ -129,11 +114,9 @@ export async function runPipeline(options) {
         : 'No matching route — using current page'
     );
 
-    // ── STAGE 2.5: State Preparer + Rich Snapshot (Open Modals) ────────────
     const logPreparer = createAgentLogger('State Preparer', ws, 3);
     logPreparer.started();
-    
-    // We pass scenarioWriter's config to statePreparer so it uses the same AI model
+
     await runStatePreparer({
       userPrompt,
       domSnapshot: ctx.domSnapshot,
@@ -142,14 +125,12 @@ export async function runPipeline(options) {
 
     logPreparer.done('Capturing live DOM and screenshot…');
 
-    // Take the rich snapshot (DOM + Screenshot) of the prepared state
     const richSnapshot = await getPageSnapshot(page);
-    ctx.domSnapshot = richSnapshot.pageContext; // Update to the post-click DOM
+    ctx.domSnapshot = richSnapshot.pageContext;
     const screenshotB64 = richSnapshot.screenshot;
-    
+
     logPreparer.done(`Ready — ${ctx.domSnapshot?.elements?.length || 0} elements captured`);
 
-    // ── STAGE 3: Scenario Writer (Uses Live DOM + Screenshot) ──────────────
     const logScenario = createAgentLogger('Scenario Writer', ws, 4);
     logScenario.started();
 
@@ -171,19 +152,18 @@ export async function runPipeline(options) {
 
       ctx.testSuite = scenarioResult.testSuite;
       ctx.scenarios = scenarioResult.scenarios;
-      
+
       const appmapHash = fileHash || 'no-appmap';
       setCachedScenario(domHash, promptHash, appmapHash, ctx.scenarios, ctx.testSuite);
       logScenario.done(`${ctx.scenarios.length} scenarios generated`);
     }
 
-    // ── STAGE 4: Selector Expert (uses fresh DOM from State Preparer) ──────
     const logSelector = createAgentLogger('Selector Expert', ws, 5);
     logSelector.started();
-    
+
     const appmapHash = fileHash || 'no-appmap';
     const cachedSelectors = getCachedSelectorDict(domHash, appmapHash);
-    
+
     if (cachedSelectors) {
       ctx.selectorDict = cachedSelectors.selectors;
       logSelector.done(`Cache hit — ${Object.keys(cachedSelectors.selectors).length} selectors`);
@@ -192,22 +172,21 @@ export async function runPipeline(options) {
         appMap: ctx.appMap,
         domSnapshot: ctx.domSnapshot,
       }, configs.selectorExpert, logSelector);
-      
+
       ctx.selectorDict = selectorResult.selectors;
       setCachedSelectorDict(domHash, appmapHash, ctx.selectorDict, selectorResult.unresolved);
       logSelector.done(`${selectorResult.stats.total} selectors verified`);
     }
 
-    // ── STAGE 5: Generate Scripts ──────────────────────────────────────────
     const logScript = createAgentLogger('Script Writer', ws, 6);
     logScript.started();
-    
+
     const scenarioHash = hashObject(ctx.scenarios);
     const selectorHash = hashObject(ctx.selectorDict);
     const cachedScript = getCachedScript(scenarioHash, selectorHash);
-    
+
     let scriptStats = { totalTests: 0, fileCount: 0 };
-    
+
     if (cachedScript) {
       ctx.scripts = cachedScript.scripts;
       scriptStats.totalTests = ctx.scripts.length;
@@ -219,13 +198,12 @@ export async function runPipeline(options) {
         scenarios: ctx.scenarios,
         testSuite: ctx.testSuite,
       }, configs.scriptWriter, logScript);
-      
+
       ctx.scripts = scriptResult.scripts;
       scriptStats = scriptResult.stats;
       setCachedScript(scenarioHash, selectorHash, ctx.scripts);
     }
 
-    // Save the generated scripts to the workspace
     if (ctx.scripts.length > 0) {
       try {
         const outDir = path.join(projectRoot, 'codeAnalyst_output', 'playwright_scripts');
@@ -244,7 +222,6 @@ export async function runPipeline(options) {
       if (!cachedScript) logScript.done(`0 tests generated`);
     }
 
-    // ── STAGE 6: Execute Tests (with stepFixer retry) ──────────────────────
     const logExecutor = createAgentLogger('Browser Executor', ws, 7);
     logExecutor.started();
     const execResult = await runBrowserExecutor({
@@ -255,9 +232,6 @@ export async function runPipeline(options) {
     ctx.executionResults = execResult;
     logExecutor.done(`${execResult.summary.passed}/${execResult.summary.total} passed`);
 
-    // ── STAGE 6b: Patch saved scripts with execution learnings ─────────────
-    // If stepFixer corrected any selectors during execution, update the saved
-    // Playwright scripts so CI gets tested, working code.
     const fixedSelectors = [];
     for (const sc of execResult.scenarios || []) {
       for (const step of sc.stepResults || []) {
@@ -277,13 +251,13 @@ export async function runPipeline(options) {
           if (!script.filename || !script.code) continue;
           let patched = script.code;
           for (const { originalTarget, fixedSelector } of fixedSelectors) {
-            // Replace text= fallback selectors that match the original target
+
             const textSelPattern = `text=${originalTarget}`;
             if (patched.includes(textSelPattern)) {
               patched = patched.split(textSelPattern).join(fixedSelector);
               patchCount++;
             }
-            // Also replace quoted target references used in getByText()
+
             const getByTextPattern = `getByText('${originalTarget}')`;
             if (patched.includes(getByTextPattern)) {
               patched = patched.split(getByTextPattern).join(`locator('${fixedSelector}')`);
@@ -291,7 +265,7 @@ export async function runPipeline(options) {
             }
           }
           if (patched !== script.code) {
-            script.code = patched; // Update in-memory too
+            script.code = patched;
             await fs.writeFile(path.join(outDir, script.filename), patched, 'utf-8');
           }
         }
@@ -301,7 +275,6 @@ export async function runPipeline(options) {
       }
     }
 
-    // ── STAGE 7: Verify & Report ───────────────────────────────────────────
     const logVerifier = createAgentLogger('Verifier', ws, 8);
     logVerifier.started();
     const verifyResult = await runVerifier({
@@ -311,7 +284,6 @@ export async function runPipeline(options) {
     ctx.retries = verifyResult.retries;
     logVerifier.done(`Report complete — ${verifyResult.report?.summary?.passRate || 0}% pass rate`);
 
-    // ── Pipeline complete ──────────────────────────────────────────────────
     coordinatorLog.done('Pipeline complete — success');
     sendPipelineEvent(ws, 'pipeline_done', { success: true });
 

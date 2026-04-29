@@ -15,7 +15,6 @@ export default {
     const finalBaseUrl = baseUrl || 'https://openrouter.ai/api/v1';
     const url = `${finalBaseUrl.replace(/\/+$/, '')}/chat/completions`;
 
-    // OpenRouter uses the exact same format as OpenAI
     const formattedMessages = [
       { role: "system", content: system }
     ];
@@ -39,8 +38,6 @@ export default {
       }
     });
 
-    // Note: response_format is supported by some models on OpenRouter, but not all.
-    // If the chosen model doesn't support JSON mode, it might fail. We pass it anyway as best practice for agents.
     const payload = {
       model: model,
       messages: formattedMessages,
@@ -54,7 +51,7 @@ export default {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
-        "HTTP-Referer": "https://github.com/web-ai-tester", // OpenRouter asks for this
+        "HTTP-Referer": "https://github.com/web-ai-tester",
         "X-Title": "Web AI Agent"
       },
       body: JSON.stringify(payload),

@@ -1,7 +1,6 @@
 // browser.js
 import { chromium } from "playwright";
 
-// Per-session browser map — no shared global state
 const sessions = new Map();
 
 export async function getBrowserForSession(sessionId) {
@@ -21,7 +20,6 @@ export async function closeBrowserForSession(sessionId) {
   }
 }
 
-// ── DOM snapshot — viewport only ─────────────────────────────────────────────
 export async function getPageContext(page) {
   return await page.evaluate(() => {
     function getSelector(el) {
@@ -101,13 +99,11 @@ export async function getPageContext(page) {
   });
 }
 
-// ── Screenshot as base64 JPEG ─────────────────────────────────────────────────
 export async function getScreenshot(page) {
   const buffer = await page.screenshot({ type: "jpeg", quality: 55, fullPage: false });
   return buffer.toString("base64");
 }
 
-// ── Parallel snapshot ─────────────────────────────────────────────────────────
 export async function getPageSnapshot(page) {
   const [pageContext, screenshot] = await Promise.all([
     getPageContext(page),
@@ -116,11 +112,7 @@ export async function getPageSnapshot(page) {
   return { pageContext, screenshot };
 }
 
-// ── Orphaned Chromium cleanup ─────────────────────────────────────────────────
-// On process exit (crash, SIGINT, SIGTERM), close all active browser sessions
-// to prevent zombie Chromium processes.
-
-async function cleanupAllSessions() {
+export async function cleanupAllSessions() {
   const entries = [...sessions.entries()];
   if (entries.length === 0) return;
   console.log(`[browser] Cleaning up ${entries.length} browser session(s)…`);
@@ -132,7 +124,6 @@ async function cleanupAllSessions() {
   );
 }
 
-// Graceful shutdown signals
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
     await cleanupAllSessions();
@@ -140,20 +131,6 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   });
 }
 
-// beforeExit fires when the event loop empties (not on signals)
 process.on('beforeExit', async () => {
   await cleanupAllSessions();
-});
-
-// Last resort — uncaught exceptions / unhandled rejections
-process.on('uncaughtException', async (err) => {
-  console.error('[browser] Uncaught exception — cleaning up browsers:', err.message);
-  await cleanupAllSessions();
-  process.exit(1);
-});
-
-process.on('unhandledRejection', async (reason) => {
-  console.error('[browser] Unhandled rejection — cleaning up browsers:', reason);
-  await cleanupAllSessions();
-  process.exit(1);
 });

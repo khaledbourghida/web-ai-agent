@@ -14,38 +14,26 @@
 import { formatAppMapForPrompt } from './codeAnalyst.js';
 import { askLLM } from '../server/llmClient.js';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 1 — Scope analysis: which parts of the app are relevant?
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Given a user prompt and the appMap, determines which components and routes
- * are likely in scope. This narrows the AI's focus on the relevant parts.
- */
 function analyzeScope(userPrompt, appMap) {
   if (!appMap) return { components: [], routes: [], customPatterns: [] };
 
   const promptLower = userPrompt.toLowerCase();
 
-  // Score each component by how relevant it is to the user's prompt
   const scoredComponents = (appMap.components || []).map(comp => {
     let score = 0;
     const name = (comp.name || '').toLowerCase();
     const purpose = (comp.purpose || '').toLowerCase();
     const file = (comp.file || '').toLowerCase();
 
-    // Direct mention of component name or file
     if (promptLower.includes(name)) score += 10;
     if (promptLower.includes(file.replace(/\.\w+$/, ''))) score += 5;
 
-    // Purpose keyword overlap
     const purposeWords = purpose.split(/\s+/);
     const promptWords = promptLower.split(/\s+/);
     for (const pw of promptWords) {
       if (pw.length > 3 && purposeWords.includes(pw)) score += 3;
     }
 
-    // Field/action label matches
     for (const field of comp.fields || []) {
       if (promptLower.includes(field.label.toLowerCase())) score += 4;
     }
@@ -56,35 +44,26 @@ function analyzeScope(userPrompt, appMap) {
     return { comp, score };
   });
 
-  // Include components with score > 0, sorted by relevance
   const relevantComponents = scoredComponents
     .filter(s => s.score > 0)
     .sort((a, b) => b.score - a.score)
     .map(s => s.comp);
 
-  // If nothing scored, include all components (user prompt may be generic)
   const components = relevantComponents.length > 0
     ? relevantComponents
     : (appMap.components || []);
 
-  // Include all routes (scenarios may span multiple pages)
   const routes = appMap.routes || [];
 
-  // Always include custom patterns
   const customPatterns = appMap.customPatterns || [];
 
   return { components, routes, customPatterns };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 2 — Prompt builder
-// ─────────────────────────────────────────────────────────────────────────────
-
 function buildScenarioPrompt(userPrompt, appMap, scope, domSnapshot) {
-  // Use the formatted appMap for rich context
+
   const appContext = formatAppMapForPrompt(appMap);
 
-  // Focused component summary for the AI
   const focusBlock = scope.components.length > 0
     ? scope.components.map(c => {
         const fields = (c.fields || []).map(f => `    - ${f.label} [${f.type}]`).join('\n');
@@ -103,15 +82,13 @@ function buildScenarioPrompt(userPrompt, appMap, scope, domSnapshot) {
     ? `\nCustom UI Patterns (scenarios MUST account for these):\n${scope.customPatterns.map(p => `  • ${p}`).join('\n')}`
     : '';
 
-  // ── LIVE DOM FIELDS (The Ground Truth) ──
-  // This solves the i18n and dynamic DB fields problem
   let liveDomBlock = '';
   if (domSnapshot?.elements?.length > 0) {
-    const inputs = domSnapshot.elements.filter(el => 
-      ['input', 'textarea', 'select', 'button'].includes(el.tag) || 
+    const inputs = domSnapshot.elements.filter(el =>
+      ['input', 'textarea', 'select', 'button'].includes(el.tag) ||
       ['button', 'textbox', 'checkbox', 'radio', 'combobox'].includes(el.role)
     );
-    
+
     if (inputs.length > 0) {
       liveDomBlock = `\n=== LIVE UI DOM (GROUND TRUTH) ===
 You have been provided with a screenshot and the following list of interactive elements currently visible on the page.
@@ -163,7 +140,7 @@ Generate test scenarios following these rules:
    - "select" — choose from dropdown (target = field label, value = option)
    - "wait" — wait for something (target = description of what to wait for)
    - "clear" — clear a field
-   
+
    **CRITICAL RULE ON ASSERTIONS:** Do NOT generate "assert" actions as separate steps. Instead, document what should be verified after an action in the \`expected\` property of that action's step.
 
 4. **Be specific** — use real field labels, button names, and values from the app knowledge.
@@ -203,19 +180,11 @@ Return a JSON object with this structure:
 Return ONLY the JSON object. No markdown fences, no explanation.`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 3 — AI call
-// ─────────────────────────────────────────────────────────────────────────────
-
 async function callAI(prompt, config, screenshotB64, onLog) {
   const messages = [{ role: 'user', content: prompt }];
   const system = 'You are a senior QA engineer. Return only valid JSON. No markdown, no explanation.';
   return await askLLM(messages, system, screenshotB64, config, onLog);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 4 — Parse and validate AI response
-// ─────────────────────────────────────────────────────────────────────────────
 
 function parseScenarios(raw) {
   let clean = raw.trim()
@@ -235,7 +204,6 @@ function validateAndClean(parsed, scope) {
     throw new Error('AI response missing "scenarios" array');
   }
 
-  // Resolve the target URL from the test suite or from the first scope component's route
   const targetUrl = parsed.testSuite?.targetUrl
     || scope?.components?.[0]?.route
     || scope?.routes?.find(r => r.path !== '/' && r.path !== '*')?.path
@@ -245,19 +213,16 @@ function validateAndClean(parsed, scope) {
   const scenarios = [];
 
   for (const sc of parsed.scenarios) {
-    // Ensure required fields exist
+
     if (!sc.name || !sc.steps || !Array.isArray(sc.steps)) continue;
 
-    // Deduplicate by name
     const key = sc.name.toLowerCase().trim();
     if (seen.has(key)) continue;
     seen.add(key);
 
-    // Normalize category and priority
     sc.category = VALID_CATEGORIES.includes(sc.category) ? sc.category : 'happy_path';
     sc.priority = VALID_PRIORITIES.includes(sc.priority) ? sc.priority : 'medium';
 
-    // Ensure each step has required fields
     sc.steps = sc.steps
       .filter(step => step.action && step.target)
       .map((step, idx) => ({
@@ -268,7 +233,6 @@ function validateAndClean(parsed, scope) {
         expected: step.expected || '',
       }));
 
-    // ── ALWAYS inject a navigate step as step 1 if missing ──────────
     const hasNavigate = sc.steps.some(s => s.action === 'navigate');
     if (!hasNavigate && targetUrl) {
       sc.steps.unshift({
@@ -280,15 +244,12 @@ function validateAndClean(parsed, scope) {
       });
     }
 
-    // Re-number all steps sequentially
     sc.steps = sc.steps.map((s, i) => ({ ...s, stepNumber: i + 1 }));
 
-    // Ensure preconditions is an array
     if (!Array.isArray(sc.preconditions)) {
       sc.preconditions = sc.preconditions ? [sc.preconditions] : [];
     }
 
-    // Assign ID if missing
     if (!sc.id) sc.id = `SC-${String(scenarios.length + 1).padStart(3, '0')}`;
 
     scenarios.push(sc);
@@ -300,14 +261,6 @@ function validateAndClean(parsed, scope) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 5 — Format for downstream agents (scriptWriter)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Produces a human-readable summary for logging, plus the structured data
- * that scriptWriter needs.
- */
 function formatForDownstream(result) {
   const { testSuite, scenarios } = result;
 
@@ -330,18 +283,6 @@ function formatForDownstream(result) {
   return { ...result, summary };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * @param {object}   input
- * @param {object}   input.appMap     — from codeAnalyst
- * @param {string}   input.userPrompt — the user's testing goal / instructions
- * @param {object}   config           — settings object (api provider, keys, etc.)
- * @param {function} onLog            — (string) => void
- * @returns {Promise<{ testSuite: object, scenarios: array, summary: string }>}
- */
 export async function runScenarioWriter(input, config, onLog) {
   const { appMap, userPrompt, domSnapshot, screenshotB64 } = input;
 
@@ -352,11 +293,9 @@ export async function runScenarioWriter(input, config, onLog) {
 
   onLog(`◈ Scenario Writer: analyzing scope for "${userPrompt.slice(0, 60)}…"`);
 
-  // Stage 1 — Scope analysis
   const scope = analyzeScope(userPrompt, appMap);
   onLog(`◈ Scenario Writer: ${scope.components.length} components in scope, ${scope.routes.length} routes`);
 
-  // Stage 2+3 — Build prompt and call AI
   onLog('◈ Scenario Writer: generating test scenarios (using Live DOM + Screenshot)…');
   const prompt = buildScenarioPrompt(userPrompt, appMap, scope, domSnapshot);
 
@@ -367,7 +306,6 @@ export async function runScenarioWriter(input, config, onLog) {
     throw new Error(`Scenario Writer AI call failed: ${err.message}`);
   }
 
-  // Stage 4 — Parse and validate
   let result;
   try {
     const parsed = parseScenarios(raw);
@@ -378,7 +316,6 @@ export async function runScenarioWriter(input, config, onLog) {
     return { testSuite: {}, scenarios: [], summary: '' };
   }
 
-  // Stage 5 — Format
   const output = formatForDownstream(result);
 
   onLog(`✅ Scenario Writer: ${output.scenarios.length} scenarios generated`);

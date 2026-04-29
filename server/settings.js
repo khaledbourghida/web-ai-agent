@@ -7,7 +7,6 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SETTINGS_PATH = path.join(__dirname, '..', 'settings.json');
 
-// The 6 agents in the pipeline + their default models
 const AGENT_NAMES = [
   'codeAnalyst',
   'selectorExpert',
@@ -22,31 +21,37 @@ const DEFAULT_AGENT_CONFIG = {
   model: 'gemini-2.0-flash',
   baseUrl: '',
   apiKey: '',
-  temperature: '',  // empty = use provider default (0.1)
+  temperature: '',
 };
 
 const DEFAULT_SETTINGS = {
-  // Global API key + provider (used as fallback for agents without their own)
+
   api: {
     provider: process.env.API_PROVIDER || 'gemini',
     baseUrl: process.env.API_BASE_URL || '',
     apiKey: process.env.API_KEY || process.env.GEMINI_API_KEY || '',
     model: process.env.API_MODEL || process.env.GEMINI_MODEL || 'gemini-2.0-flash',
   },
-  // Ollama settings (used when an agent's provider is set to 'ollama')
+
   ollama: {
     host: process.env.OLLAMA_HOST || 'http://localhost:11434',
   },
-  // Global memory limits inside CodeAnalyst (empty = Infinity)
+
+  timeouts: {
+    navigation: parseInt(process.env.TIMEOUT_NAV, 10) || 15000,
+    action: parseInt(process.env.TIMEOUT_ACTION, 10) || 5000,
+    fallback: parseInt(process.env.TIMEOUT_FALLBACK, 10) || 3000,
+    networkIdle: parseInt(process.env.TIMEOUT_NETWORK_IDLE, 10) || 5000,
+  },
+
   limits: {
     maxFileBytes: '',
     maxTotalChars: '',
   },
-  // Per-agent model overrides (empty = use global api settings)
+
   agents: Object.fromEntries(AGENT_NAMES.map(name => [name, { ...DEFAULT_AGENT_CONFIG }])),
 };
 
-// In-memory cache
 let _settings = null;
 
 export async function loadSettings() {
@@ -55,14 +60,15 @@ export async function loadSettings() {
   try {
     const raw = await fs.readFile(SETTINGS_PATH, 'utf-8');
     const saved = JSON.parse(raw);
-    // Merge with defaults to handle missing fields after upgrades
+
     _settings = {
       api: { ...DEFAULT_SETTINGS.api, ...saved.api },
       ollama: { ...DEFAULT_SETTINGS.ollama, ...saved.ollama },
+      timeouts: { ...DEFAULT_SETTINGS.timeouts, ...saved.timeouts },
       limits: { ...DEFAULT_SETTINGS.limits, ...saved.limits },
       agents: {},
     };
-    // Merge per-agent configs
+
     for (const name of AGENT_NAMES) {
       _settings.agents[name] = {
         ...DEFAULT_AGENT_CONFIG,
@@ -70,9 +76,9 @@ export async function loadSettings() {
       };
     }
   } catch {
-    // File doesn't exist or is corrupt — use defaults
+
     _settings = structuredClone(DEFAULT_SETTINGS);
-    // Persist defaults so user has a starting point
+
     await saveSettings(_settings).catch(() => {});
   }
 
@@ -82,7 +88,6 @@ export async function loadSettings() {
 export async function saveSettings(settings) {
   if (!settings) throw new Error('Invalid settings');
 
-  // Sanitize global API
   const clean = {
     api: {
       provider: (settings.api?.provider || DEFAULT_SETTINGS.api.provider).trim(),
@@ -93,6 +98,12 @@ export async function saveSettings(settings) {
     ollama: {
       host: (settings.ollama?.host || DEFAULT_SETTINGS.ollama.host).trim(),
     },
+    timeouts: {
+      navigation: parseInt(settings.timeouts?.navigation, 10) || DEFAULT_SETTINGS.timeouts.navigation,
+      action: parseInt(settings.timeouts?.action, 10) || DEFAULT_SETTINGS.timeouts.action,
+      fallback: parseInt(settings.timeouts?.fallback, 10) || DEFAULT_SETTINGS.timeouts.fallback,
+      networkIdle: parseInt(settings.timeouts?.networkIdle, 10) || DEFAULT_SETTINGS.timeouts.networkIdle,
+    },
     limits: {
       maxFileBytes: (settings.limits?.maxFileBytes || '').toString().trim(),
       maxTotalChars: (settings.limits?.maxTotalChars || '').toString().trim(),
@@ -100,7 +111,6 @@ export async function saveSettings(settings) {
     agents: {},
   };
 
-  // Sanitize per-agent configs
   for (const name of AGENT_NAMES) {
     const agent = settings.agents?.[name] || {};
     clean.agents[name] = {
@@ -117,23 +127,18 @@ export async function saveSettings(settings) {
   return clean;
 }
 
-/**
- * Resolves the effective config for a specific agent.
- * Falls back to global API settings for any field the agent doesn't override.
- */
 export function getAgentConfig(settings, agentName) {
   const global = settings.api || {};
   const agent = settings.agents?.[agentName] || {};
   const ollama = settings.ollama || {};
+  const timeouts = settings.timeouts || DEFAULT_SETTINGS.timeouts;
 
   const provider = agent.provider || global.provider || 'gemini';
 
-  // Parse temperature: empty string or undefined → null (let provider use its default)
   const temperature = agent.temperature !== undefined && agent.temperature !== ''
     ? parseFloat(agent.temperature)
     : null;
 
-  // If provider is ollama, use ollama host as baseUrl
   if (provider === 'ollama') {
     return {
       api: {
@@ -143,6 +148,7 @@ export function getAgentConfig(settings, agentName) {
         apiKey: 'ollama',
         temperature,
       },
+      timeouts,
     };
   }
 
@@ -154,6 +160,7 @@ export function getAgentConfig(settings, agentName) {
       apiKey: agent.apiKey || global.apiKey || '',
       temperature,
     },
+    timeouts,
   };
 }
 
@@ -184,7 +191,6 @@ export async function getAvailableProviders() {
     }
   }
 
-  // Add ollama as a virtual provider
   providers.push({
     id: 'ollama',
     name: 'Ollama (Local)',

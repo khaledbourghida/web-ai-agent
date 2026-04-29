@@ -475,13 +475,6 @@ export function formatAppMapForPrompt(appMap) {
     return lines.join('\n');
 }
 
-/**
- * @param {string}   projectRoot   
- * @param {object}   config        
- * @param {function} onLog         
- * @param {Array}    [fileContents] 
- * @returns {Promise<{ appMap: object|null, formatted: string }>}
- */
 export async function runCodeAnalyst(projectRoot, config, onLog, fileContents) {
     onLog('◈ Code Analyst: starting analysis…');
 

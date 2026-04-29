@@ -6,15 +6,8 @@
 // Passes through all other errors immediately.
 
 const MAX_RETRIES = 3;
-const BASE_DELAY_MS = 1000; // 1s → 2s → 4s
+const BASE_DELAY_MS = 1000;
 
-/**
- * Wraps the global fetch() with retry + exponential backoff.
- * @param {string|URL} url
- * @param {RequestInit} options
- * @param {{ maxRetries?: number, baseDelay?: number, onRetry?: (attempt: number, status: number, delay: number) => void }} retryOpts
- * @returns {Promise<Response>}
- */
 export async function retryFetch(url, options = {}, retryOpts = {}) {
   const maxRetries = retryOpts.maxRetries ?? MAX_RETRIES;
   const baseDelay = retryOpts.baseDelay ?? BASE_DELAY_MS;
@@ -26,17 +19,14 @@ export async function retryFetch(url, options = {}, retryOpts = {}) {
     try {
       const res = await fetch(url, options);
 
-      // Non-retryable response — return immediately (caller handles error body)
       if (res.ok || !isRetryable(res.status)) {
         return res;
       }
 
-      // Retryable status — but if we're out of retries, return the failed response
       if (attempt === maxRetries) {
         return res;
       }
 
-      // Calculate delay — respect Retry-After header if present
       const retryAfter = parseRetryAfter(res.headers.get('retry-after'));
       const delay = retryAfter || baseDelay * Math.pow(2, attempt);
 
@@ -44,7 +34,7 @@ export async function retryFetch(url, options = {}, retryOpts = {}) {
       await sleep(delay);
 
     } catch (err) {
-      // Network-level error (ECONNREFUSED, timeout, DNS failure)
+
       lastError = err;
 
       if (attempt === maxRetries) {
@@ -57,7 +47,6 @@ export async function retryFetch(url, options = {}, retryOpts = {}) {
     }
   }
 
-  // Should not reach here, but safety net
   throw lastError || new Error('retryFetch: exhausted retries');
 }
 

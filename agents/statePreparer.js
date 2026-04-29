@@ -5,7 +5,6 @@ import { askLLM } from '../server/llmClient.js';
 export async function runStatePreparer(input, config, onLog) {
   const { userPrompt, domSnapshot, page } = input;
 
-  // 1. Prepare prompt
   const elementsText = domSnapshot.elements
     .filter(el => el.tag === 'button' || el.tag === 'a' || el.role === 'button')
     .map(el => `${el.selector} | ${el.text || el.label || el.ariaLabel || ''}`)
@@ -39,12 +38,11 @@ Return ONLY the selector string or "null", nothing else.`;
     return null;
   }
 
-  // 3. Click it
   onLog(`◈ State Preparer: clicking ${selector} to reveal target state`);
   try {
-    // We use the same executeAction as browserExecutor
+
     await executeAction(page, { action: 'click', selector });
-    await page.waitForTimeout(1500); // Wait for modal animation/API
+    await page.waitForTimeout(1500);
     onLog(`✓ State Preparer: clicked successfully`);
     return selector;
   } catch (err) {

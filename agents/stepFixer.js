@@ -10,18 +10,10 @@
 
 import { getPageContext } from '../server/browser.js';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Text similarity scoring
-// ─────────────────────────────────────────────────────────────────────────────
-
 function normalize(str) {
   return (str || '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-/**
- * Simple word-overlap similarity score between two strings.
- * Returns 0-1 where 1 is a perfect match.
- */
 function similarity(a, b) {
   const na = normalize(a);
   const nb = normalize(b);
@@ -35,14 +27,6 @@ function similarity(a, b) {
   return overlap.length / Math.max(wordsA.length, wordsB.length);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DOM element matching strategies
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * For click actions: find buttons, links, or clickable elements
- * matching the target label in the live DOM.
- */
 function findClickTarget(target, domElements) {
   const candidates = [];
 
@@ -52,19 +36,15 @@ function findClickTarget(target, domElements) {
     const aria = normalize(el.ariaLabel);
     const tag = el.tag;
 
-    // Text match (most important for click targets)
     const textSim = similarity(target, el.text || '');
     if (textSim > 0.5) score += textSim * 10;
 
-    // Aria-label match
     const ariaSim = similarity(target, el.ariaLabel || '');
     if (ariaSim > 0.5) score += ariaSim * 8;
 
-    // Boost for interactive elements
     if (['button', 'a'].includes(tag)) score += 2;
     if (el.role === 'button' || el.role === 'link') score += 2;
 
-    // Penalty for disabled elements
     if (el.disabled) score -= 5;
 
     if (score > 2) {
@@ -76,10 +56,6 @@ function findClickTarget(target, domElements) {
   return candidates[0] || null;
 }
 
-/**
- * For fill actions: find inputs, textareas, selects
- * matching the target label by placeholder, aria-label, name, or nearby label.
- */
 function findFillTarget(target, domElements) {
   const candidates = [];
   const targetNorm = normalize(target);
@@ -88,37 +64,30 @@ function findFillTarget(target, domElements) {
     let score = 0;
     const tag = el.tag;
 
-    // Only consider fillable elements
     if (!['input', 'textarea', 'select'].includes(tag) &&
         !['textbox', 'combobox', 'listbox', 'searchbox', 'spinbutton'].includes(el.role)) {
       continue;
     }
 
-    // Placeholder match (very common for form fields)
     const phSim = similarity(target, el.placeholder || '');
     if (phSim > 0.4) score += phSim * 10;
 
-    // Aria-label match
     const ariaSim = similarity(target, el.ariaLabel || '');
     if (ariaSim > 0.4) score += ariaSim * 9;
 
-    // Name attribute match
     if (el.name) {
       const nameSim = similarity(target, el.name);
       if (nameSim > 0.4) score += nameSim * 7;
     }
 
-    // ID match (sometimes IDs contain field names)
     if (el.id) {
       const idSim = similarity(target, el.id.replace(/[-_]/g, ' '));
       if (idSim > 0.3) score += idSim * 5;
     }
 
-    // Text content match (for select elements that show current value)
     const textSim = similarity(target, el.text || '');
     if (textSim > 0.5) score += textSim * 6;
 
-    // Penalty for disabled or hidden
     if (el.disabled) score -= 5;
 
     if (score > 2) {
@@ -130,11 +99,8 @@ function findFillTarget(target, domElements) {
   return candidates[0] || null;
 }
 
-/**
- * For select actions: find select/combobox elements.
- */
 function findSelectTarget(target, domElements) {
-  // Same as fill but prefer select-like elements
+
   const candidates = [];
 
   for (const el of domElements) {
@@ -142,9 +108,9 @@ function findSelectTarget(target, domElements) {
 
     if (!['select'].includes(el.tag) &&
         !['combobox', 'listbox'].includes(el.role)) {
-      // Also consider buttons that trigger dropdowns
+
       if (el.ariaExpanded !== null) {
-        score += 2; // expandable = likely a dropdown trigger
+        score += 2;
       } else {
         continue;
       }
@@ -170,28 +136,12 @@ function findSelectTarget(target, domElements) {
   return candidates[0] || null;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Attempts to fix a failed step by analyzing the current DOM.
- *
- * @param {object}   input
- * @param {object}   input.failedStep   — the step that failed { action, target, value, ... }
- * @param {string}   input.error        — error message from the failure
- * @param {object}   input.scenario     — the full scenario for context
- * @param {object}   input.page         — Playwright page object
- * @param {function} onLog              — (string) => void
- * @returns {Promise<{ correctedStep: object|null, explanation: string, shouldSkip: boolean }>}
- */
 export async function runStepFixer(input, onLog) {
   const { failedStep, error, page } = input;
 
   onLog(`◈ Step Fixer: analyzing failure → "${failedStep.action}" on "${failedStep.target}"`);
   onLog(`   Error: ${error.slice(0, 120)}`);
 
-  // Stage 1 — Take fresh DOM snapshot
   let domSnapshot;
   try {
     domSnapshot = await getPageContext(page);
@@ -207,7 +157,6 @@ export async function runStepFixer(input, onLog) {
     return { correctedStep: null, explanation: 'No elements on page', shouldSkip: true };
   }
 
-  // Stage 2 — Find matching element based on action type
   let match = null;
 
   switch (failedStep.action) {
@@ -226,9 +175,8 @@ export async function runStepFixer(input, onLog) {
       return { correctedStep: null, explanation: `Unknown action: ${failedStep.action}`, shouldSkip: true };
   }
 
-  // Stage 3 — Build corrected step
   if (!match) {
-    // Log what IS visible to help debug
+
     const visibleButtons = elements
       .filter(e => ['button', 'a'].includes(e.tag) || e.role === 'button')
       .map(e => `"${e.text || e.ariaLabel || e.selector}"`)

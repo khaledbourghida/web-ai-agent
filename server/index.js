@@ -3,15 +3,28 @@ import 'dotenv/config';
 import express from "express";
 import { WebSocketServer } from "ws";
 import { v4 as uuidv4 } from "uuid";
-import { getBrowserForSession, closeBrowserForSession, getPageContext } from "./browser.js";
+import { getBrowserForSession, closeBrowserForSession, cleanupAllSessions, getPageContext } from "./browser.js";
 import { runPipeline } from "../agents/coordinator.js";
-import { loadSettings, saveSettings, getAvailableProviders } from "./settings.js";
+import { loadSettings, saveSettings, getAvailableProviders, getAgentConfig, AGENT_NAMES } from "./settings.js";
+import { validateProviderConfig } from "./llmClient.js";
 
 const app = express();
 app.use(express.static("client"));
 
-const server = app.listen(3001, () => {
+const server = app.listen(3001, async () => {
   console.log("AI Agent server → http://localhost:3001");
+
+  try {
+    const settings = await loadSettings();
+    console.log('\n── Provider Configuration Check ──');
+    for (const agentName of AGENT_NAMES) {
+      const agentConfig = getAgentConfig(settings, agentName);
+      validateProviderConfig(agentConfig, agentName);
+    }
+    console.log('── End Configuration Check ──\n');
+  } catch (err) {
+    console.warn('⚠ Could not validate provider configuration at startup:', err.message);
+  }
 });
 
 const wss = new WebSocketServer({ server });
@@ -27,11 +40,12 @@ wss.on("connection", (ws) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
 
-    // ── NAVIGATE ──────────────────────────────────────────────────────────
     if (msg.type === "navigate") {
       try {
         const { page } = await getBrowserForSession(sessionId);
-        await page.goto(msg.url, { waitUntil: "domcontentloaded", timeout: 15000 });
+        const settings = await loadSettings();
+        const navTimeout = settings.timeouts?.navigation || 15000;
+        await page.goto(msg.url, { waitUntil: "domcontentloaded", timeout: navTimeout });
         const url = page.url();
         ws.send(JSON.stringify({ type: "url_changed", url }));
         ws.send(JSON.stringify({ type: "log", message: `✅ Loaded: ${url}` }));
@@ -40,7 +54,6 @@ wss.on("connection", (ws) => {
       }
     }
 
-    // ── RUN PIPELINE ──────────────────────────────────────────────────────
     if (msg.type === "run") {
       stopRequested = false;
       try {
@@ -66,12 +79,10 @@ wss.on("connection", (ws) => {
       }
     }
 
-    // ── STOP ──────────────────────────────────────────────────────────────
     if (msg.type === "stop") {
       stopRequested = true;
     }
 
-    // ── CLOSE ─────────────────────────────────────────────────────────────
     if (msg.type === "close") {
       await closeBrowserForSession(sessionId);
       ws.send(JSON.stringify({ type: "browser_closed" }));

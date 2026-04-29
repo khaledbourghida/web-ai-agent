@@ -5,3 +5,6 @@ testClick.js
 settings.json
 .vscode
 /ui/node_modules
+.ai-agent-cache
+/codeAnalyst_output
+.db

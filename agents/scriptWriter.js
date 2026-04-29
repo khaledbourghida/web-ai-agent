@@ -11,26 +11,16 @@
 //   5. assembleOutput()        — structure final output for browserExecutor
 import { askLLM } from '../server/llmClient.js';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 1 — Map selectors into scenario steps
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Walks each scenario's steps and resolves the human-readable "target"
- * field into a verified selector from the selector dictionary.
- * Steps where no selector is found get flagged for AI to handle.
- */
 function mapSelectorsToSteps(scenarios, selectorDict) {
   return scenarios.map(scenario => {
     const mappedSteps = scenario.steps.map(step => {
-      // Actions that don't need a selector
+
       if (['navigate', 'wait'].includes(step.action)) {
         return { ...step, resolvedSelector: null, selectorSource: 'n/a' };
       }
 
       const target = step.target;
 
-      // Direct match in selector dictionary (exact label)
       if (selectorDict[target]) {
         return {
           ...step,
@@ -39,7 +29,6 @@ function mapSelectorsToSteps(scenarios, selectorDict) {
         };
       }
 
-      // Case-insensitive match
       const lowerTarget = target.toLowerCase().trim();
       const match = Object.entries(selectorDict).find(
         ([label]) => label.toLowerCase().trim() === lowerTarget
@@ -52,7 +41,6 @@ function mapSelectorsToSteps(scenarios, selectorDict) {
         };
       }
 
-      // Partial match (target contains or is contained by a dict key)
       const partial = Object.entries(selectorDict).find(([label]) => {
         const l = label.toLowerCase().trim();
         return l.includes(lowerTarget) || lowerTarget.includes(l);
@@ -65,7 +53,6 @@ function mapSelectorsToSteps(scenarios, selectorDict) {
         };
       }
 
-      // No match — leave for AI to use text= or best guess from context
       return {
         ...step,
         resolvedSelector: null,
@@ -77,17 +64,12 @@ function mapSelectorsToSteps(scenarios, selectorDict) {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 2 — Build prompt for AI script generation
-// ─────────────────────────────────────────────────────────────────────────────
-
 function buildScriptPrompt(mappedScenarios, selectorDict, testSuite) {
-  // Format selector dictionary for reference
+
   const selectorBlock = Object.entries(selectorDict)
     .map(([label, sel]) => `  "${label}": "${sel}"`)
     .join('\n');
 
-  // Format scenarios with their mapped steps
   const scenarioBlocks = mappedScenarios.map(sc => {
     const stepsBlock = sc.steps.map(step => {
       const parts = [`    Step ${step.stepNumber}: ${step.action}`];
@@ -160,19 +142,11 @@ Group related scenarios (same component/feature) into the SAME .spec.ts file.
 Return ONLY the JSON object. No markdown fences, no explanation.`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 3 — AI call
-// ─────────────────────────────────────────────────────────────────────────────
-
 async function callAI(prompt, config, onLog) {
   const messages = [{ role: 'user', content: prompt }];
   const system = 'You are a Playwright automation expert. Return only valid JSON. No markdown, no explanation.';
   return await askLLM(messages, system, null, config, onLog);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 4 — Parse and validate AI response
-// ─────────────────────────────────────────────────────────────────────────────
 
 function parseScripts(raw) {
   let clean = raw.trim()
@@ -193,7 +167,6 @@ function validateScripts(parsed) {
   for (const script of parsed.scripts) {
     if (!script.code || !script.filename) continue;
 
-    // Basic validation: ensure the code contains expected Playwright imports
     const code = script.code;
     const hasImport = code.includes('@playwright/test') || code.includes('playwright');
     const hasTest = code.includes('test(') || code.includes('test.describe');
@@ -214,10 +187,6 @@ function validateScripts(parsed) {
 
   return scripts;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE 5 — Assemble output
-// ─────────────────────────────────────────────────────────────────────────────
 
 function assembleOutput(scripts, mappedScenarios) {
   const totalTests = scripts.reduce((sum, s) => {
@@ -242,19 +211,6 @@ function assembleOutput(scripts, mappedScenarios) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main export
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * @param {object}   input
- * @param {object}   input.selectorDict — from selectorExpert: { 'label': 'selector', ... }
- * @param {object}   input.testSuite    — from scenarioWriter: { name, description, targetUrl }
- * @param {array}    input.scenarios    — from scenarioWriter: array of scenario objects
- * @param {object}   config             — settings object (api provider, keys, etc.)
- * @param {function} onLog              — (string) => void
- * @returns {Promise<{ scripts: array, stats: object, unresolvedTargets: string[] }>}
- */
 export async function runScriptWriter(input, config, onLog) {
   const { selectorDict = {}, scenarios = [], testSuite = {} } = input;
 
@@ -265,7 +221,6 @@ export async function runScriptWriter(input, config, onLog) {
 
   onLog(`◈ Script Writer: ${scenarios.length} scenarios, ${Object.keys(selectorDict).length} verified selectors`);
 
-  // Stage 1 — Map selectors to steps
   const mappedScenarios = mapSelectorsToSteps(scenarios, selectorDict);
 
   const resolvedCount = mappedScenarios
@@ -277,7 +232,6 @@ export async function runScriptWriter(input, config, onLog) {
 
   onLog(`◈ Script Writer: ${resolvedCount} steps resolved, ${unresolvedCount} need text= fallback`);
 
-  // Stage 2+3 — Build prompt and call AI
   onLog('◈ Script Writer: generating Playwright scripts…');
   const prompt = buildScriptPrompt(mappedScenarios, selectorDict, testSuite);
 
@@ -288,7 +242,6 @@ export async function runScriptWriter(input, config, onLog) {
     throw new Error(`Script Writer AI call failed: ${err.message}`);
   }
 
-  // Stage 4 — Parse and validate
   let scripts;
   try {
     const parsed = parseScripts(raw);
@@ -299,7 +252,6 @@ export async function runScriptWriter(input, config, onLog) {
     return { scripts: [], stats: { fileCount: 0, totalTests: 0, validFiles: 0, invalidFiles: 0, unresolvedSelectors: 0 }, unresolvedTargets: [] };
   }
 
-  // Stage 5 — Assemble
   const output = assembleOutput(scripts, mappedScenarios);
 
   onLog(`✅ Script Writer: ${output.stats.fileCount} files, ${output.stats.totalTests} tests generated`);

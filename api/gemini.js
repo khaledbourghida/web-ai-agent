@@ -12,10 +12,8 @@ export default {
 
     if (!apiKey) throw new Error("API key not configured for Gemini. Check your .env file or Settings.");
 
-    // Initialize the official SDK
     const ai = new GoogleGenAI({ apiKey });
 
-    // Format messages for the SDK
     const contents = messages.map((m, i) => {
       const role = m.role === "assistant" ? "model" : "user";
       const isLastUser = m.role === "user" && i === messages.length - 1;
@@ -39,7 +37,7 @@ export default {
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
-        // Call the model using the new syntax
+
         const response = await ai.models.generateContent({
           model: model || this.defaultModel,
           contents: contents,
@@ -63,7 +61,6 @@ export default {
           throw new Error("Invalid Gemini API key.");
         }
 
-        // Retry on rate limit (429) or server errors (5xx)
         const isRetryable = err.status === 429
           || (err.status >= 500 && err.status <= 599)
           || err.message?.includes('429')

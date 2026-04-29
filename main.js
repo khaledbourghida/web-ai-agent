@@ -7,15 +7,15 @@ import { app, BrowserWindow, dialog } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-// ── Server imports ───────────────────────────────────────────────────────────
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { v4 as uuidv4 } from 'uuid';
-import { getBrowserForSession, closeBrowserForSession, getPageContext } from './server/browser.js';
+import { getBrowserForSession, closeBrowserForSession, cleanupAllSessions, getPageContext } from './server/browser.js';
 import { runPipeline } from './agents/coordinator.js';
-import { loadSettings, saveSettings, getAvailableProviders, getAgentConfig } from './server/settings.js';
+import { loadSettings, saveSettings, getAvailableProviders, getAgentConfig, AGENT_NAMES } from './server/settings.js';
 import { getDirectoryTree } from './server/files.js';
 import { runDebugAnalyst } from './tests/debug-analyst.js';
+import { validateProviderConfig } from './server/llmClient.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,8 +26,20 @@ function startServer() {
   const expressApp = express();
   expressApp.use(express.static(path.join(__dirname, 'client')));
 
-  const server = expressApp.listen(PORT, () => {
+  const server = expressApp.listen(PORT, async () => {
     console.log(`AI Agent server → http://localhost:${PORT}`);
+
+    try {
+      const settings = await loadSettings();
+      console.log('\n── Provider Configuration Check ──');
+      for (const agentName of AGENT_NAMES) {
+        const agentConfig = getAgentConfig(settings, agentName);
+        validateProviderConfig(agentConfig, agentName);
+      }
+      console.log('── End Configuration Check ──\n');
+    } catch (err) {
+      console.warn('⚠ Could not validate provider configuration at startup:', err.message);
+    }
   });
 
   const wss = new WebSocketServer({ server });
@@ -43,11 +55,12 @@ function startServer() {
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
 
-      // ── NAVIGATE ──────────────────────────────────────────────────────────
       if (msg.type === 'navigate') {
         try {
           const { page } = await getBrowserForSession(sessionId);
-          await page.goto(msg.url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+          const settings = await loadSettings();
+          const navTimeout = settings.timeouts?.navigation || 15000;
+          await page.goto(msg.url, { waitUntil: 'domcontentloaded', timeout: navTimeout });
           const url = page.url();
           ws.send(JSON.stringify({ type: 'url_changed', url }));
           ws.send(JSON.stringify({ type: 'log', message: `✅ Loaded: ${url}` }));
@@ -56,17 +69,14 @@ function startServer() {
         }
       }
 
-      // ── RUN PIPELINE ───────────────────────────────────────────────────────
       if (msg.type === 'run') {
         stopRequested = false;
         try {
           const { page } = await getBrowserForSession(sessionId);
           const settings = await loadSettings();
 
-          // Capture live DOM snapshot for the selector expert
           const domSnapshot = await getPageContext(page);
 
-          // Read content of user-selected files
           const fileContents = [];
           for (const filePath of (msg.selectedFiles || [])) {
             try {
@@ -77,11 +87,10 @@ function startServer() {
                 : filePath.split(/[\\/]/).pop();
               fileContents.push({ filePath, relativePath, content });
             } catch (err) {
-              // File unreadable — skip
+
             }
           }
 
-          // Run the full multi-agent pipeline
           const result = await runPipeline({
             userPrompt: msg.prompt,
             filePaths: msg.selectedFiles || [],
@@ -101,12 +110,10 @@ function startServer() {
         }
       }
 
-      // ── STOP ──────────────────────────────────────────────────────────────
       if (msg.type === 'stop') {
         stopRequested = true;
       }
 
-      // ── DEBUG ANALYST ──────────────────────────────────────────────────────
       if (msg.type === 'debug_analyst') {
         try {
           const projectRoot = msg.workspaceRoot || process.cwd();
@@ -118,8 +125,7 @@ function startServer() {
           };
 
           ws.send(JSON.stringify({ type: 'pipeline_start', goal: 'Debug Analyst explicitly running' }));
-          
-          // Read user-selected files
+
           const fileContents = [];
           for (const filePath of (msg.selectedFiles || [])) {
             try {
@@ -133,7 +139,7 @@ function startServer() {
           }
 
           ws.send(JSON.stringify({ type: 'agent_log', agent: 'CodeAnalyst (Test)', step: 0, message: `Running full debug execution on: ${projectRoot}` }));
-          
+
           await runDebugAnalyst(projectRoot, config, onLog, fileContents);
 
           ws.send(JSON.stringify({ type: 'pipeline_done' }));
@@ -143,13 +149,11 @@ function startServer() {
         }
       }
 
-      // ── CLOSE ─────────────────────────────────────────────────────────────
       if (msg.type === 'close') {
         await closeBrowserForSession(sessionId);
         ws.send(JSON.stringify({ type: 'browser_closed' }));
       }
 
-      // ── GET SETTINGS ──────────────────────────────────────────────────────
       if (msg.type === 'get_settings') {
         try {
           const settings = await loadSettings();
@@ -160,7 +164,6 @@ function startServer() {
         }
       }
 
-      // ── SAVE SETTINGS ─────────────────────────────────────────────────────
       if (msg.type === 'save_settings') {
         try {
           const saved = await saveSettings(msg.settings);
@@ -171,13 +174,12 @@ function startServer() {
         }
       }
 
-      // ── PICK DIRECTORY ─────────────────────────────────────────────────────
       if (msg.type === 'pick_directory') {
         try {
           const result = await dialog.showOpenDialog(BrowserWindow.getAllWindows()[0], {
             properties: ['openDirectory']
           });
-          
+
           if (!result.canceled && result.filePaths.length > 0) {
             const dirPath = result.filePaths[0];
             const tree = await getDirectoryTree(dirPath);
@@ -198,7 +200,6 @@ function startServer() {
   return server;
 }
 
-// ── Electron window ──────────────────────────────────────────────────────────
 let mainWindow;
 
 function createWindow() {

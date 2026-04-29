@@ -15,7 +15,6 @@ export default {
     const finalBaseUrl = baseUrl || 'https://api.anthropic.com/v1';
     const url = `${finalBaseUrl.replace(/\/+$/, '')}/messages`;
 
-    // Anthropic payload format
     const formattedMessages = messages.map((m, i) => {
       const role = m.role === "assistant" ? "assistant" : "user";
       const isLastUser = m.role === "user" && i === messages.length - 1;
@@ -42,15 +41,15 @@ export default {
 
     const res = await retryFetch(url, {
       method: "POST",
-      headers: { 
+      headers: {
         "Content-Type": "application/json",
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true" // Needed if originating directly from Browser context in some Electron setups, though we are in Node
+        "anthropic-dangerous-direct-browser-access": "true"
       },
       body: JSON.stringify({
         model: model,
-        system: system, // Anthropic puts system prompt at root level
+        system: system,
         messages: formattedMessages,
         max_tokens: config.api?.maxOutputTokens || 8192,
         temperature: temperature ?? 0.1
@@ -69,11 +68,10 @@ export default {
     }
 
     const data = await res.json();
-    
-    // Extact text block
+
     const textBlock = data.content?.find(c => c.type === "text");
     const text = textBlock?.text;
-    
+
     if (!text) throw new Error("Anthropic returned an empty response");
 
     return text.trim();
